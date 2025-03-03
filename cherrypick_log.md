@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 553 | 59 | 165 | 172 | 0 | 949 |
+| komikku | 554 | 58 | 165 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -1163,7 +1163,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | O | [84f3826fe8](https://github.com/komikku-app/komikku/commit/84f3826fe88bec0d67ad9f0d77f53d4af101b1dd) | komikku | 2025-03-03 | Hide excluded scanlators from Update view (#742) | Cuong-Tran |  | AI checked 2026-12-28: present - updatesView.sq has excludedScanlator |
 | O | [d4c4686ad1](https://github.com/komikku-app/komikku/commit/d4c4686ad19aeec302af926d2d78cdefba769361) | komikku | 2025-03-03 | Merge query for UpdateView & LibraryView (#741) | Cuong-Tran | master `4ac45ca31d` [hash of komikku, pr+title komikku-app/komikku#741, title+author] | AI checked 2026-12-28: present - 4ac45ca31d; LibraryQuery and UpdatesQuery are gone |
 | O | [778d901822](https://github.com/komikku-app/komikku/commit/778d9018220dfdc591b891a88c2a73782e73ff92) | komikku | 2025-03-03 | Translations update from Hosted Weblate (jobobby04/TachiyomiSY#1379) | Weblate (bot) | master `eef015cb2f` [origin of komikku: `28cca49635` cited] |  |
-| ? | [876c952feb](https://github.com/komikku-app/komikku/commit/876c952feb948d47ffb64772064f99714b453d71) | komikku | 2025-03-03 | Description showing which sources support batch-add (#740) | Cuong-Tran |  | AI checked 2026-12-30: not applied, unsure - the batch-add screen is not here, but it also rewords action_remove_merged, which LibraryTab.kt uses |
+| O | [876c952feb](https://github.com/komikku-app/komikku/commit/876c952feb948d47ffb64772064f99714b453d71) | komikku | 2025-03-03 | Description showing which sources support batch-add (#740) | Cuong-Tran |  | Picked 2026-12-31: both strings; the batch-add screen isn't here |
 | O | [6bfb80fe37](https://github.com/komikku-app/komikku/commit/6bfb80fe37d03d16bd714d56de16c7e601a2a3c4) | komikku | 2025-03-03 | Spoof or remove `X-Requested-With` header from webview (mihonapp/mihon#1812) | AwkwardPeak7 | master `0ca6234d34` [origin of komikku: `793d7fbe40` cited, title+author] |  |
 | O | [2167ceba04](https://github.com/komikku-app/komikku/commit/2167ceba0478fcf34cc188d60325614528113f66) | komikku | 2025-03-03 | Update Issue Request Template (mihonapp/mihon#1808) | Smol Ame | master `689843af13` [origin of komikku: `d7a1ae2734` cited, title+author] |  |
 | O | [1520829cb8](https://github.com/komikku-app/komikku/commit/1520829cb81dbe104e1755b49c4a26848fa04d96) | komikku | 2025-03-01 | update gitignore | Cuong-Tran | master `46ee6afa9d` [hash of komikku] |  |
