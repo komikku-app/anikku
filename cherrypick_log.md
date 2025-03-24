@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 554 | 58 | 165 | 172 | 0 | 949 |
+| komikku | 555 | 57 | 165 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -1092,7 +1092,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | X | [259a00ebaf](https://github.com/komikku-app/komikku/commit/259a00ebaf2acc0a6e4e2f1116a10c239cd864b7) | komikku | 2025-03-25 | Fix: Pinned sources were not restored from backup (#787) | Cuong-Tran |  | AI checked 2026-12-31: not applied - fixes migratePinnedSources in EXHMigrations.kt, which Anikku does not have |
 | O | [0828057650](https://github.com/komikku-app/komikku/commit/0828057650c7d88d2c5b9b8beb148d8243f409df) | komikku | 2025-03-25 | Support GH download badge in releases note | Cuong-Tran | master `68a5189206` [hash of komikku] |  |
 | O | [e73622c033](https://github.com/komikku-app/komikku/commit/e73622c033c4ed3cc8ce7264e56379abaa19f29c) | komikku | 2025-03-25 | Fix update check | Cuong-Tran |  | AI checked 2026-12-28: present - releaseNotes() asks for /releases |
-| ? | [374eee18d2](https://github.com/komikku-app/komikku/commit/374eee18d22396551fb8bde3ea544f8f6d60e003) | komikku | 2025-03-24 | EH/ExH: better language detection in case actual language tag is not the first one (#782) | Cuong-Tran |  | AI checked 2026-12-30: not applied, unsure - for E-Hentai, but it also changes the browse_language_and_pages plural, which is in i18n-sy here |
+| O | [374eee18d2](https://github.com/komikku-app/komikku/commit/374eee18d22396551fb8bde3ea544f8f6d60e003) | komikku | 2025-03-24 | EH/ExH: better language detection in case actual language tag is not the first one (#782) | Cuong-Tran |  | Picked 2026-12-31: the reworded plural in base and 14 translations; the E-Hentai list isn't here |
 | X | [e6a09bacdc](https://github.com/komikku-app/komikku/commit/e6a09bacdc174986499fba6c8c45b0dfdbfd19dd) | komikku | 2025-03-24 | Add padding between icon & pages text in delegated sources description (#752) | Cuong-Tran |  | AI checked 2026-12-28: not applied - only for the E-Hentai / nHentai / MangaDex / Pururin delegated sources and their screens, which Anikku does not have |
 | O | [f9925b1d97](https://github.com/komikku-app/komikku/commit/f9925b1d979b8a1e88693f60d2606761d00a5770) | komikku | 2025-03-24 | move `Suggestions` settings to same place (#531) | Cuong-Tran | master `22ee7d0186` [hash of komikku, pr+title komikku-app/komikku#531, title+author] |  |
 | O | [421c1af102](https://github.com/komikku-app/komikku/commit/421c1af1026bcc67587a1cf87c51c86610b01afb) | komikku | 2025-03-24 | Sync migration code logic with Mihon (#781) | Cuong-Tran | master `0b625a9c09` [hash of komikku, pr+title komikku-app/komikku#781, title+author] |  |
