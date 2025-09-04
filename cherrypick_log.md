@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 556 | 57 | 164 | 172 | 0 | 949 |
+| komikku | 557 | 57 | 163 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -807,7 +807,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | O | [9f7309fd2a](https://github.com/komikku-app/komikku/commit/9f7309fd2af5b8bb49e86a65ca0d16a5f3e6fb73) | komikku | 2025-09-05 | Translations update from Hosted Weblate (#1126) | Cuong-Tran | master `871559f001` [hash of komikku, pr+title komikku-app/komikku#1126] |  |
 | ? | [683bf172bf](https://github.com/komikku-app/komikku/commit/683bf172bf22ff8447d70bc195d800ee0c2fc08c) | komikku | 2025-09-05 | feat(reader): Add zoom option for `Automatically zoom wide images` (#1124) | Cuong-Tran |  | AI checked 2026-12-30: not applied, unsure - a reader change, but it also edits ReaderPageImageView.kt, which the cover dialog here uses: the zoom scale for wide images |
 | ? | [9e5069a376](https://github.com/komikku-app/komikku/commit/9e5069a37686441793b4cccf9360158aec1914ce) | komikku | 2025-09-04 | feat(reader-paged): Add options to disable zoom in or double tap to zoom for paged-reader (#1123) | Cuong-Tran |  | AI checked 2026-12-30: not applied, unsure - a reader change, but it also edits ReaderPageImageView.kt, which the cover dialog here uses: the zoom-in and double-tap options |
-| X | [242b980e57](https://github.com/komikku-app/komikku/commit/242b980e57a84b43204a9403acf33d19f7edfc4c) | komikku | 2025-09-04 | feat(webtoon): Add option to enable/disable pinch to zoom in webtoon viewer (#1101) | Stefano Russo |  | AI checked 2026-12-28: not applied - manga reader only; Anikku has the player instead |
+| O | [242b980e57](https://github.com/komikku-app/komikku/commit/242b980e57a84b43204a9403acf33d19f7edfc4c) | komikku | 2025-09-04 | feat(webtoon): Add option to enable/disable pinch to zoom in webtoon viewer (#1101) | Stefano Russo |  | Picked 2026-12-31: the English string only, since its translations are already here; the webtoon viewer isn't here |
 | O | [91a208ada2](https://github.com/komikku-app/komikku/commit/91a208ada20cfd998b34d2f3db1b14fc3f8402c1) | komikku | 2025-09-04 | fix(reader): gifs not animating (#1105) | David Brochero | master `82a2a10e59` [hash of komikku, pr+title komikku-app/komikku#1105, title+author] |  |
 | O | [58eccf9ddb](https://github.com/komikku-app/komikku/commit/58eccf9ddb660b5ca8f0bf77237fab899d784a28) | komikku | 2025-09-04 | chore(settings): Always display `App Language` text in settings (#1122) | Cuong-Tran | master `500642004d` [hash of komikku, pr+title komikku-app/komikku#1122, title+author] |  |
 | O | [c41d5fb847](https://github.com/komikku-app/komikku/commit/c41d5fb847caffdf8645904704718187392a6674) | komikku | 2025-09-04 | feat(discord): Discord RPC from Anikku (#1100) | kana-shii | master `baf8790aab` [origin of komikku: `df42d19636`, `b7c50f1f01`, `0893609ad2`, +1 more cited] | Early pick 2026-12-15: d67b3b39b5 (Keep the app alive when a WebView renderer dies) is already here and this commit rewrites the lines it changed in DiscordLoginScreen.kt (onRenderProcessGone in the web view client). Keep its change (cherry-pick skill step 3).; AI checked 2026-12-28: present - Discord RPC came from Anikku; the rest is Komikku's reader and branding |
