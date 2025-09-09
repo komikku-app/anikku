@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 557 | 57 | 163 | 172 | 0 | 949 |
+| komikku | 558 | 57 | 162 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -801,7 +801,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | O | [10d7ba1472](https://github.com/aniyomiorg/aniyomi/commit/10d7ba14723a243341797c31b5f999b5716e81eb) | aniyomi | 2025-09-09 | Fix restoring backup (#2148) | Secozzi | master `f20e562c94` [hash of aniyomi] |  |
 | O | [756da72536](https://github.com/komikku-app/komikku/commit/756da725364482d1601649f78848a9be5daae39d) | komikku | 2025-09-09 | chore(pr_label): Update permissions and label conditions for pull requests (#1131) | Cuong-Tran | master `667146eb60` [hash of komikku, pr+title komikku-app/komikku#1131, title+author] |  |
 | O | [632856c2f2](https://github.com/komikku-app/komikku/commit/632856c2f257e301e40df690cb97a21f63080895) | komikku | 2025-09-09 | fix(track): wrongly set track's status when start tracking (#1076) | Cuong-Tran | master `1242f1c590` [hash of komikku, pr+title komikku-app/komikku#1076, title+author] |  |
-| X | [a0e2d2942a](https://github.com/komikku-app/komikku/commit/a0e2d2942acec860b7cdf58be0a4fa2f917a1fc8) | komikku | 2025-09-09 | feat(webtoon): Adaptive scale for wider screen size (#1130) | Cuong-Tran |  | AI checked 2026-12-28: not applied - manga reader only; Anikku has the player instead |
+| O | [a0e2d2942a](https://github.com/komikku-app/komikku/commit/a0e2d2942acec860b7cdf58be0a4fa2f917a1fc8) | komikku | 2025-09-09 | feat(webtoon): Adaptive scale for wider screen size (#1130) | Cuong-Tran |  | Picked 2026-12-31: the English strings only, since their translations are already here; the webtoon viewer isn't here |
 | O | [3d9f3bf82d](https://github.com/aniyomiorg/aniyomi/commit/3d9f3bf82d7428718660706e6cc28427cb4e41f8) | aniyomi | 2025-09-07 | Fixes from 16-rc1 (#2142) | Secozzi | master `f20e562c94` [hash of aniyomi] | AI checked 2026-12-30: came with ext lib 16 from Animiru in f20e562c94; only a Kotlin version was left out, and Anikku's is newer |
 | O | [b8b48b0296](https://github.com/aniyomiorg/aniyomi/commit/b8b48b0296c921604f5f821389de44a45ed9272f) | aniyomi | 2025-09-07 | Implement seasons feature (#2095) | Secozzi | master `f20e562c94` [hash of aniyomi] | AI checked 2026-12-30: came with ext lib 16 from Animiru in f20e562c94; the files left out are Aniyomi's separate anime code and migrations, which Anikku has in its own files |
 | O | [9f7309fd2a](https://github.com/komikku-app/komikku/commit/9f7309fd2af5b8bb49e86a65ca0d16a5f3e6fb73) | komikku | 2025-09-05 | Translations update from Hosted Weblate (#1126) | Cuong-Tran | master `871559f001` [hash of komikku, pr+title komikku-app/komikku#1126] |  |
