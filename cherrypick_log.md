@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 558 | 57 | 162 | 172 | 0 | 949 |
+| komikku | 559 | 57 | 161 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -648,7 +648,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | O | [33b254dede](https://github.com/komikku-app/komikku/commit/33b254dede46f14f98a5fb89bb4d58726656da9f) | komikku | 2026-01-27 | Translations update from Hosted Weblate (#1379) | Weblate (bot) | master `2fe4727d52` [hash of komikku, pr+title komikku-app/komikku#1379] |  |
 | O | [1e39a8d4db](https://github.com/komikku-app/komikku/commit/1e39a8d4dbfcaaea91c663582e4d0f2ef51d7d62) | komikku | 2026-01-27 | Cleanup | Jobobby04 | master `036e782589` [hash of komikku] |  |
 | X | [e0340be73c](https://github.com/komikku-app/komikku/commit/e0340be73c6e93bc49c99f362046c50bc01fad6b) | komikku | 2026-01-27 | Minor fixes | Jobobby04 |  | AI checked 2026-12-28: not applied - only for the E-Hentai / nHentai / MangaDex / Pururin delegated sources and their screens, which Anikku does not have |
-| X | [ad9736a2ba](https://github.com/komikku-app/komikku/commit/ad9736a2ba09f23d784db2242db2f7e78fb3f08a) | komikku | 2026-01-27 | Lanraragi delegation | Jobobby04 |  | AI checked 2026-12-28: not applied - LANraragi delegated source, which Anikku does not have |
+| O | [ad9736a2ba](https://github.com/komikku-app/komikku/commit/ad9736a2ba09f23d784db2242db2f7e78fb3f08a) | komikku | 2026-01-27 | Lanraragi delegation | Jobobby04 |  | Picked 2026-12-31: the English strings only, since their translations are already here; the LANraragi source isn't here |
 | ? | [db22e8add3](https://github.com/komikku-app/komikku/commit/db22e8add3cc26da7ae4a63bc7a9ec3c2bc09064) | komikku | 2026-01-27 | Add handling for previously unhandled preferences (delegated MD) (jobobby04/TachiyomiSY#1524) | NGB-Was-Taken |  | AI checked 2026-12-30: not applied, unsure - for MangaDex, but it also changes the alt_titles string, which is in i18n-sy here |
 | X | [8828da80b7](https://github.com/komikku-app/komikku/commit/8828da80b71a91271b3a2db5bf4b879a52954b9d) | komikku | 2026-01-26 | Use ComposeStars from RatingBar library. | Jobobby04 |  | AI checked 2026-12-28: not applied - only for the E-Hentai / nHentai / MangaDex / Pururin delegated sources and their screens, which Anikku does not have |
 |   | [1ac96825c4](https://github.com/komikku-app/komikku/commit/1ac96825c4f5e8a05b4e5f84faa3599e061249b5) | komikku | 2026-01-26 | Add preference to toggle chapter URL hash for downloads (jobobby04/TachiyomiSY#1533) | NGB-Was-Taken |  |  |
