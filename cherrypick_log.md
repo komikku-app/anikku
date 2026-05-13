@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 555 | 57 | 165 | 172 | 0 | 949 |
+| komikku | 556 | 57 | 164 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -505,7 +505,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 |   | [768c3dcec5](https://github.com/komikku-app/komikku/commit/768c3dcec572e15b625b8023039927ab33314dc9) | komikku | 2026-05-18 | Fix extension actions disappearing after installing and uninstalling in same session (mihonapp/mihon#3049) | Leodyver Semilla |  |  |
 |   | [19f8fa203d](https://github.com/komikku-app/komikku/commit/19f8fa203ddc42357b8c9bb69f8856b79f7a317b) | komikku | 2026-05-13 | Add haptic feedback before actions (#1636) | Cuong-Tran |  |  |
 |   | [21cb1921a3](https://github.com/komikku-app/komikku/commit/21cb1921a314af3c5937b69c780d34cf9a022b76) | komikku | 2026-05-13 | Refactor AppBarActions and clean up code (#1635) | Cuong-Tran |  |  |
-| X | [dc3d034109](https://github.com/komikku-app/komikku/commit/dc3d034109883baf7ab40b2b098147c7cda9462f) | komikku | 2026-05-13 | Remove HBrowse and Tsumino sources from delegated sources (#1622) | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
+| O | [dc3d034109](https://github.com/komikku-app/komikku/commit/dc3d034109883baf7ab40b2b098147c7cda9462f) | komikku | 2026-05-13 | Remove HBrowse and Tsumino sources from delegated sources (#1622) | Cuong-Tran |  | Picked 2026-12-31: Tsumino left out of the batch-add text in base and 25 translations; neither source is here |
 |   | [0293507d1a](https://github.com/komikku-app/komikku/commit/0293507d1a842250223a21810711d25b7ce64451) | komikku | 2026-05-13 | Translations update from Hosted Weblate (#1567) | Weblate (bot) |  |  |
 | X | [3344fd0755](https://github.com/komikku-app/komikku/commit/3344fd0755130faa48d310524aff89d6453cc6ed) | komikku | 2026-05-13 | Fix blank page on cloudflare guard | Jobobby04 |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 |   | [f5e1c1e5ce](https://github.com/komikku-app/komikku/commit/f5e1c1e5ce964057965466574964f18e1d900f59) | komikku | 2026-05-12 | Copy last page read in migrate | Jobobby04 |  |  |
