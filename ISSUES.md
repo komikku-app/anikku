@@ -145,3 +145,12 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
   - Page opens: on device 1, add X and don't sync. On device 2, still on v0.2.0, open X's page without adding it, then sync. Update device 1 and sync: X leaves its library.
 - **Fix:** none from stored data, which doesn't record the migration time or tell a page open from a removal, and the sync file doesn't record which build wrote a time either. Only times stamped before migration 46 runs on every syncing device are affected: since then the trigger stamps the time of each add and removal, a migration included.
 - **Upstream:** not fixed; Komikku logs the same problem for its migration 49 (`069a7e98ae` (fix(sync): Reset library times that a library refresh stamped before migration 48), updated by `0429094e74` (fix(sync): Clear the library time on entries outside the library in migration 49)).
+
+## The tracker search doesn't preselect a Shikimori entry tracked before the move to `shikimori.io`
+
+- **Severity:** minor (one extra tap; old links still redirect to the new domain in a browser)
+- **Where:** `trackingSearch` of `TrackerSearchScreen` in `app/src/main/java/eu/kanade/tachiyomi/ui/manga/track/TrackInfoDialog.kt`, which preselects the result whose `tracking_url` equals the stored `remoteUrl`.
+- **What happens:** Komikku's `7e0b9f1d90` (Fix Shikimori URL), picked here, changed `ShikimoriApi.BASE_URL` from `shikimori.one` to `shikimori.io`, so search results now carry the new domain, while a track added earlier, or restored from an older backup, keeps the old one: `Shikimori.refresh` doesn't update `tracking_url`. The two URLs never match, so the tracked entry isn't selected in the results. "Copy link" and "Open in browser" also keep giving the old address for that track.
+- **How to hit it:** track an anime on Shikimori with v0.2.0, update, and tap the track's title to search again: nothing is selected.
+- **Fix:** compare the tracker's remote ID instead of the URL (pass the track's `remoteId` to `TrackerSearchScreen`), and set `tracking_url` from the remote track in `Shikimori.refresh` so stored links move to the new domain. Selecting the entry again also fixes that one track.
+- **Upstream:** not fixed; Komikku master and Animiru's `animiru-new-main` compare `tracking_url` the same way after the same domain change.
