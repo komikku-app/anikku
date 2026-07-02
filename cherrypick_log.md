@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 349 | 153 | 0 | 407 | 0 | 909 |
+| komikku | 350 | 152 | 0 | 407 | 0 | 909 |
 | animiru | 60 | 26 | 0 | 119 | 0 | 205 |
 | aniyomi | 55 | 19 | 0 | 37 | 0 | 111 |
 
@@ -239,7 +239,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 |   | [b8e066eca2](https://github.com/komikku-app/komikku/commit/b8e066eca2a4381e6d20c6b067391d0be25e0caa) | komikku | 2026-11-27 | chore(cherry-pick): Split find_rewriters.py's main function into helpers | Cuong-Tran |  |  |
 |   | [8c67a3414f](https://github.com/komikku-app/komikku/commit/8c67a3414ffcd9bbcdf8a8f3810829d2f57c6586) | komikku | 2026-11-27 | docs: Track known unfixed issues in ISSUES.md | Cuong-Tran |  |  |
 |   | [2d8465ea63](https://github.com/komikku-app/komikku/commit/2d8465ea632dce106a881f69f7ce68408d61f6a2) | komikku | 2026-11-27 | chore(cherry-pick): Mark reviewed upstream commits in the cherry-pick log | Cuong-Tran |  |  |
-| ? | [7e0b9f1d90](https://github.com/komikku-app/komikku/commit/7e0b9f1d90464d544c6eb1d28ee314e5346ea6fa) | komikku | 2026-11-27 | Fix Shikimori URL (mihonapp/mihon#3497) | MajorTanya | master [versions: other files changed: .gitignore, CHANGELOG.md, README.md, +531 more] |  |
+| O | [7e0b9f1d90](https://github.com/komikku-app/komikku/commit/7e0b9f1d90464d544c6eb1d28ee314e5346ea6fa) | komikku | 2026-11-27 | Fix Shikimori URL (mihonapp/mihon#3497) | MajorTanya | master [versions: other files changed: .gitignore, CHANGELOG.md, README.md, +531 more] |  |
 |   | [10332ea315](https://github.com/komikku-app/komikku/commit/10332ea3157063f0d3ded7abcc99349d09991bce) | komikku | 2026-11-27 | Fix extracting ComicInfo.xml files in local source (mihonapp/mihon#325) | FooIbar |  |  |
 |   | [502b7a9363](https://github.com/komikku-app/komikku/commit/502b7a93635062987cd6c0362287aaca703ac43c) | komikku | 2026-11-27 | fix(r8): Keep the delegated sources and EhBasedSource now that R8 shrinks app code | Cuong-Tran |  |  |
 | ? | [f69cd4d465](https://github.com/komikku-app/komikku/commit/f69cd4d4652afba1915ed8932466c4546fe49721) | komikku | 2026-11-27 | Ensure R8 keeps methods called externally by Shizuku (mihonapp/mihon#3676) | NGB-Was-Taken | master [versions: other files changed: .gitignore, CHANGELOG.md, README.md, +531 more] |  |
