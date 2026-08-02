@@ -44,10 +44,7 @@ dependencies {
     api(kotlinx.serialization.json.okio)
 
     api(libs.preferencektx)
-
-    // ANK -->
     implementation(androidx.webkit)
-    // ANK <--
 
     implementation(libs.jsoup)
 
