@@ -23,7 +23,14 @@ enum class MangaScreenItem {
     // SY <--
 
     CHAPTER_HEADER,
-    CHAPTER,
+
+    // AM -->
+    CHAPTER_MISSING_COUNT,
+    SIMPLE_CHAPTER,
+    THUMBNAIL_CHAPTER,
+    SUMMARY_CHAPTER,
+    // <-- AM
+
     AIRING_TIME,
 
     // KMK -->
