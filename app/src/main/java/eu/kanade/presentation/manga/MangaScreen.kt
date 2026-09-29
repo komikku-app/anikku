@@ -1649,7 +1649,16 @@ private fun LazyGridScope.sharedChapterItems(
                 is ChapterList.Item -> "chapter-${item.id}"
             }
         },
-        contentType = { MangaScreenItem.CHAPTER },
+        contentType = {
+            when (it) {
+                is ChapterList.MissingCount -> MangaScreenItem.CHAPTER_MISSING_COUNT
+                is ChapterList.Item -> when {
+                    it.chapter.previewUrl != null -> MangaScreenItem.THUMBNAIL_CHAPTER
+                    !it.chapter.summary.isNullOrBlank() -> MangaScreenItem.SUMMARY_CHAPTER
+                    else -> MangaScreenItem.SIMPLE_CHAPTER
+                }
+            }
+        },
         // AY -->
         span = { GridItemSpan(maxLineSpan) },
         // <-- AY
