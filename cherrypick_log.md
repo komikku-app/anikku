@@ -11,8 +11,8 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 350 | 152 | 0 | 407 | 0 | 909 |
-| animiru | 61 | 26 | 0 | 118 | 0 | 205 |
+| komikku | 351 | 152 | 0 | 406 | 0 | 909 |
+| animiru | 62 | 26 | 0 | 117 | 0 | 205 |
 | aniyomi | 55 | 19 | 0 | 37 | 0 | 111 |
 
 ## Commits
@@ -311,7 +311,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 |   | [da411b870f](https://github.com/komikku-app/komikku/commit/da411b870ff2a3f1b6c357a3bceeacee3c1069dc) | komikku | 2026-11-23 | fix(history): Resume after the last-read chapter when chapter filters hide it (#2001) | Cuong-Tran |  |  |
 |   | [3097c66e1b](https://github.com/komikku-app/komikku/commit/3097c66e1b1a84a2330f37148270309a10700036) | komikku | 2026-11-23 | fix(history): Resume the top visible entry when double-tapping the History tab (#2000) | Cuong-Tran |  |  |
 |   | [151f8a77e9](https://github.com/komikku-app/komikku/commit/151f8a77e96d4589f0bcb0c4fc0229b215a0ee80) | komikku | 2026-11-23 | fix(source-api): Keep ResolvableSource, UriType and LoginSource.AuthSupport for extensions (#1999) | Cuong-Tran |  |  |
-|   | [116f4b7040](https://github.com/komikku-app/komikku/commit/116f4b70403818643e85360e7f3caa42a1f68395) | komikku | 2026-11-23 | Ensure tachiyomix public API is not removed by R8 | AntsyLich |  |  |
+| O | [116f4b7040](https://github.com/komikku-app/komikku/commit/116f4b70403818643e85360e7f3caa42a1f68395) | komikku | 2026-11-23 | Ensure tachiyomix public API is not removed by R8 | AntsyLich |  |  |
 |   | [920f28cb57](https://github.com/komikku-app/komikku/commit/920f28cb57c0e6ecc663b35044bfc59cccf0776f) | komikku | 2026-11-23 | chore(cherry-pick): Add cherry-pick skill and refresh the cherry-pick log (#1998) | Cuong-Tran |  |  |
 |   | [9cd0997bcf](https://github.com/komikku-app/komikku/commit/9cd0997bcffff09de808ee2aaa8352767bc31fa3) | komikku | 2026-11-23 | fix(mangadex): send only the refresh grant's own fields when refreshing the token (#1997) | Cuong-Tran |  |  |
 |   | [5d3e2e23c9](https://github.com/komikku-app/komikku/commit/5d3e2e23c9aa060b30440f9ba88da89be8d547eb) | komikku | 2026-11-23 | fix(myanimelist): keep the login PKCE verifier across process death (#1993) | Cuong-Tran |  |  |
