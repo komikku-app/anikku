@@ -2597,6 +2597,14 @@ class MangaScreenModel(
                 get() = manga.showSummaries()
             // <-- AY
 
+            // ANK -->
+            /**
+             * Whether the source, or any source merged into this entry, comes from a torrent extension.
+             */
+            fun isTorrentSource(): Boolean =
+                source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true
+            // ANK <--
+
             val scanlatorFilterActive: Boolean
                 get() = excludedScanlators.intersect(availableScanlators).isNotEmpty()
 
