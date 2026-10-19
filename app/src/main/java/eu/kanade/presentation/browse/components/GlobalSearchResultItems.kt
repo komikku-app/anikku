@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
-import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -71,17 +70,17 @@ fun GlobalSearchResultItem(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 // ANK -->
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     // ANK <--
                     if (subtitle != null) {
                         Text(text = subtitle)
                     }
                     // ANK -->
                     if (isTorrent) {
-                        Text(
-                            text = stringResource(AMR.strings.ext_torrent_short).uppercase(),
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
+                        TorrentIcon()
                     }
                 }
                 // ANK <--
