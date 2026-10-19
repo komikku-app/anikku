@@ -260,6 +260,9 @@ private fun DetailsHeader(
                             NSFW: ${extension.isNsfw}
                             """.trimIndent(),
                         )
+                        // ANK -->
+                        append("\nTorrent: ${extension.isTorrent}")
+                        // ANK <--
 
                         if (extension is Extension.Installed) {
                             append("\n\n")
@@ -317,7 +320,9 @@ private fun DetailsHeader(
             InfoDivider()
 
             InfoText(
-                modifier = Modifier.weight(if (extension.isNsfw) 1.5f else 1f),
+                modifier = Modifier.weight(
+                    if (extension.isNsfw /* ANK --> */ || extension.isTorrent /* ANK <-- */) 1.5f else 1f,
+                ),
                 primaryText = LocaleHelper.getSourceDisplayName(extension.lang, context),
                 secondaryText = stringResource(MR.strings.ext_info_language),
             )
@@ -336,6 +341,22 @@ private fun DetailsHeader(
                     onClick = onClickAgeRating,
                 )
             }
+
+            // ANK -->
+            if (extension.isTorrent) {
+                InfoDivider()
+
+                InfoText(
+                    modifier = Modifier.weight(1f),
+                    primaryText = stringResource(AMR.strings.ext_torrent_short),
+                    primaryTextStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    secondaryText = stringResource(AMR.strings.ext_info_type),
+                )
+            }
+            // ANK <--
         }
 
         Row(

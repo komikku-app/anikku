@@ -111,7 +111,10 @@ fun Source?.isNsfw(): Boolean {
 fun Source?.isSourceForTorrents(): Boolean {
     if (this == null || this.isLocalOrStub() || this is MergedSource) return false
     val sourceUsed = Injekt.get<ExtensionManager>().installedExtensionsFlow.value
-        .find { ext -> ext.sources.any { it.id == this.id } }!!
+        .find { ext -> ext.sources.any { it.id == this.id } }
+        // ANK -->
+        ?: return false
+    // ANK <--
     return sourceUsed.isTorrent
 }
 // <-- (TORRENT)

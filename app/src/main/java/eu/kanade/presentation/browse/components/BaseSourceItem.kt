@@ -15,6 +15,7 @@ import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
@@ -99,6 +100,18 @@ private val defaultContent: @Composable RowScope.(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+
+            // ANK -->
+            if (source.installedExtension?.isTorrent == true) {
+                Text(
+                    text = stringResource(AMR.strings.ext_torrent_short).uppercase(),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            // ANK <--
         }
         // KMK <--
     }

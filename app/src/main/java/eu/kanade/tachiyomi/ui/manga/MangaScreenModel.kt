@@ -489,21 +489,6 @@ class MangaScreenModel(
 
             // Show what we have earlier
             mutableState.update {
-                // --> (Torrent)
-                if ((
-                        source is MergedSource &&
-                            source.getMergedReferenceSources(manga).any {
-                                it.isSourceForTorrents()
-                            }
-                        ) ||
-                    source.isSourceForTorrents()
-                ) {
-                    TorrentServerService.start()
-                    TorrentServerService.wait(10)
-                    TorrentServerUtils.setTrackersList()
-                }
-                // <-- (Torrent)
-
                 State.Success(
                     manga = manga,
                     source = source,
@@ -531,6 +516,25 @@ class MangaScreenModel(
                     // SY <--
                 )
             }
+
+            // --> (Torrent)
+            // ANK -->
+            // Start the server outside the state update (its lambda may be retried) and after the
+            // initial state is shown, but before fetching from a source which may depend on it
+            // ANK <--
+            if ((
+                    source is MergedSource &&
+                        source.getMergedReferenceSources(manga).any {
+                            it.isSourceForTorrents()
+                        }
+                    ) ||
+                source.isSourceForTorrents()
+            ) {
+                TorrentServerService.start()
+                TorrentServerService.wait(10)
+                TorrentServerUtils.setTrackersList()
+            }
+            // <-- (Torrent)
 
             // Start observe tracking since it only needs mangaId
             observeTrackers()

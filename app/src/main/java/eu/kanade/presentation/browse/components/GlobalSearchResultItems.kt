@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -39,6 +40,9 @@ fun GlobalSearchResultItem(
     // SY -->
     onLongClick: (() -> Unit)? = null,
     // SY <--
+    // ANK -->
+    isTorrent: Boolean = false,
+    // ANK <--
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -66,9 +70,21 @@ fun GlobalSearchResultItem(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (subtitle != null) {
-                    Text(text = subtitle)
+                // ANK -->
+                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                    // ANK <--
+                    if (subtitle != null) {
+                        Text(text = subtitle)
+                    }
+                    // ANK -->
+                    if (isTorrent) {
+                        Text(
+                            text = stringResource(AMR.strings.ext_torrent_short).uppercase(),
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                 }
+                // ANK <--
             }
             IconButton(onClick = onClick) {
                 Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
