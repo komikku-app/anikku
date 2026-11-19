@@ -153,7 +153,7 @@ abstract class SyncService(
                 local == null && remote != null -> updateCategories(remote, remoteCategoriesMapByOrder)
                 local != null && remote != null -> {
                     // Compare versions to decide which manga to keep
-                    if (local.version >= remote.version) {
+                    /* KMK --> */ val merged = /* KMK <-- */ if (local.version >= remote.version) {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Keeping local version of ${local.title} with merged episodes."
                         }
@@ -170,6 +170,32 @@ abstract class SyncService(
                             remoteCategoriesMapByOrder,
                         )
                     }
+                    // KMK -->
+                    // A library update bumps the version of an entry without touching its library state, so the
+                    // version alone can undo an add or a removal made later on the other device. Take the
+                    // library state from the side that changed it last.
+                    // ANK -->
+                    // merged is always a copy here, so tell the sides apart by the version check above
+                    // ANK <--
+                    val (other, otherCategoriesMap) = if (/* ANK --> */local.version >= remote.version/* ANK <-- */) {
+                        remote to remoteCategoriesMapByOrder
+                    } else {
+                        local to localCategoriesMapByOrder
+                    }
+                    if ((other.favoriteModifiedAt ?: 0L) > (merged.favoriteModifiedAt ?: 0L)) {
+                        logcat(LogPriority.DEBUG, logTag) {
+                            "Taking the library state of ${merged.title} from the side that changed it last."
+                        }
+                        merged.favorite = other.favorite
+                        merged.favoriteModifiedAt = other.favoriteModifiedAt
+                        merged.dateAdded = other.dateAdded
+                        // ANK -->
+                        // updateCategories returns a copy instead of changing other
+                        merged.categories = updateCategories(other, otherCategoriesMap).categories
+                        // ANK <--
+                    }
+                    merged
+                    // KMK <--
                 }
                 else -> null // No manga found for key
             }
