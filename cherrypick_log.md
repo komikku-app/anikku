@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 559 | 57 | 161 | 172 | 0 | 949 |
+| komikku | 560 | 57 | 160 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -372,7 +372,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | X | [16aaa4b598](https://github.com/komikku-app/komikku/commit/16aaa4b598094f844f9413ed9d65284e35dcf749) | komikku | 2026-11-22 | fix(mangadex): keep covers when syncing MangaDex follows to the library (#1986) | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 | X | [47cc1314c3](https://github.com/komikku-app/komikku/commit/47cc1314c3f9446f1ff0a52a88026ec5ea6745f5) | komikku | 2026-11-22 | fix(mangadex): stop a similarmanga 404 from breaking Similar titles (#1985) | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 | ? | [5d890f773f](https://github.com/komikku-app/komikku/commit/5d890f773f29d2058ac250e03c7f0f126d88ccc0) | komikku | 2026-11-22 | fix(mangadex): send a non-browser User-Agent to avoid MangaDex's bot challenge (#1984) | Cuong-Tran |  | AI checked 2026-12-31: not applied, unsure - for MangaDex, but it also changes how NetworkHelper.kt adds UserAgentInterceptor, which is here |
-| X | [adf2f6fb95](https://github.com/komikku-app/komikku/commit/adf2f6fb959c7205d1d170053e9e646b743cfb55) | komikku | 2026-11-21 | feat(mangadex): auto-renew authentication without browser re-login (#1666) | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
+| O | [adf2f6fb95](https://github.com/komikku-app/komikku/commit/adf2f6fb959c7205d1d170053e9e646b743cfb55) | komikku | 2026-11-21 | feat(mangadex): auto-renew authentication without browser re-login (#1666) | Cuong-Tran |  | Picked 2026-12-31: the English strings only, for later translation updates; the MangaDex login isn't here |
 |   | [032a40e7a0](https://github.com/komikku-app/komikku/commit/032a40e7a0b6e6151d67738cadcfcc6bf797ec49) | komikku | 2026-11-21 | fix(cover): Fix cover fetch crash from concurrent reads of the network stream and harden cover metadata extraction (#1627) | Copilot |  |  |
 | X | [290267dd4c](https://github.com/komikku-app/komikku/commit/290267dd4c99f5b46812240fb0e4bc6b3ee8c562) | komikku | 2026-11-16 | Fix LANraragi metadata failing to parse on newer servers | AntsyLich |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 |   | [a1166f3c23](https://github.com/komikku-app/komikku/commit/a1166f3c231b8ef8279483c04b43757e9f1d8ec7) | komikku | 2026-11-16 | feat(smart-update): Allow custom smart-update intervals in all build types (#1656) | Cuong-Tran |  |  |
