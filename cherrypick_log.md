@@ -11,7 +11,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 
 | Upstream | O | ? | X | empty | other | total |
 |---|--:|--:|--:|--:|--:|--:|
-| komikku | 560 | 57 | 160 | 172 | 0 | 949 |
+| komikku | 561 | 57 | 159 | 172 | 0 | 949 |
 | animiru | 69 | 15 | 0 | 131 | 0 | 215 |
 | aniyomi | 82 | 16 | 13 | 0 | 0 | 111 |
 
@@ -200,7 +200,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 | X | [75966120e7](https://github.com/komikku-app/komikku/commit/75966120e7fe94ebd2f1c67290cd3405d517db72) | komikku | 2026-12-07 | fix(mangadex): Follow the title setting in followed and similar titles | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 | X | [a76134ee19](https://github.com/komikku-app/komikku/commit/a76134ee193e15fd93a8380ded5d8a5ce77589ec) | komikku | 2026-12-07 | fix(komga): Find a merged entry's Komga source through its merged references | Cuong-Tran |  | AI checked 2026-12-30: not applied - Komga or Kavita tracker, which Anikku does not have |
 | X | [9dee07d4bc](https://github.com/komikku-app/komikku/commit/9dee07d4bc43a86472ad427e1d8dff0678a632f9) | komikku | 2026-12-07 | fix(lanraragi): Load tankoubon entries through the extension | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
-| X | [df4533dc4b](https://github.com/komikku-app/komikku/commit/df4533dc4bc84354fa0707346db822c683303803) | komikku | 2026-12-07 | fix(mangadex): Read the extension's current preferences and languages | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
+| O | [df4533dc4b](https://github.com/komikku-app/komikku/commit/df4533dc4bc84354fa0707346db822c683303803) | komikku | 2026-12-07 | fix(mangadex): Read the extension's current preferences and languages | Cuong-Tran |  | Picked 2026-12-31: the English string only, for later translation updates; the MangaDex source isn't here |
 | ? | [dba417818f](https://github.com/komikku-app/komikku/commit/dba417818f3a35d2a524b3f5c6f85be97434d205) | komikku | 2026-12-07 | fix(source): Find out whether a source has related mangas without reflection | Cuong-Tran |  | AI checked 2026-12-30: not applied, unsure - related anime of a source that does not support them fail in AnimeHttpSource.kt instead of giving an empty list |
 | X | [6e6b0b1086](https://github.com/komikku-app/komikku/commit/6e6b0b1086f36585617f463855972465f526f0dc) | komikku | 2026-12-07 | fix(mangadex): Fix the Latest tab and drop the page handler's reflection | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
 | X | [be4903788e](https://github.com/komikku-app/komikku/commit/be4903788e6b9a5ef3a2bedeb423cc5dc313c33f) | komikku | 2026-12-07 | fix(8muses): Follow the site's move from /comics to /porn | Cuong-Tran |  | AI checked 2026-12-30: not applied - only for delegated manga sources and their screens (E-Hentai, nHentai, MangaDex, Pururin, 8Muses, LANraragi), which Anikku does not have |
