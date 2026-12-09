@@ -521,14 +521,8 @@ class MangaScreenModel(
             // ANK -->
             // Start the server outside the state update (its lambda may be retried) and after the
             // initial state is shown, but before fetching from a source which may depend on it
-            if ((
-                    source is MergedSource &&
-                        source.getMergedReferenceSources(manga).any {
-                            it.isSourceForTorrents()
-                        }
-                    ) ||
-                source.isSourceForTorrents()
-            ) {
+            // Use the already-loaded merged sources: getMergedReferenceSources throws on missing references
+            if (source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true) {
                 TorrentServerService.start()
                 TorrentServerService.wait(10)
                 TorrentServerUtils.setTrackersList()

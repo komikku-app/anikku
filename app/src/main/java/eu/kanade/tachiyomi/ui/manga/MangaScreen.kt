@@ -69,9 +69,7 @@ import eu.kanade.tachiyomi.data.torrentServer.service.TorrentServerService
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isLocalOrStub
-import eu.kanade.tachiyomi.source.isSourceForTorrents
 import eu.kanade.tachiyomi.source.online.HttpSource
-import eu.kanade.tachiyomi.source.online.all.MergedSource
 import eu.kanade.tachiyomi.source.online.getMangaUrl
 import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
@@ -271,14 +269,10 @@ class MangaScreen(
             navigateUp = navigator::pop,
             onChapterClicked = { chapter, alt ->
                 scope.launchIO {
-                    if ((
-                            successState.source is MergedSource &&
-                                successState.source.getMergedReferenceSources(screenModel.manga).any {
-                                    it.isSourceForTorrents()
-                                }
-                            ) ||
-                        successState.source.isSourceForTorrents()
-                    ) {
+                    // ANK -->
+                    // Use the already-loaded merged sources: getMergedReferenceSources throws on missing references
+                    if (successState.isTorrentSource()) {
+                        // ANK <--
                         TorrentServerService.start()
                         TorrentServerService.wait(10)
                         TorrentServerUtils.setTrackersList()
