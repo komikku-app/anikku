@@ -521,7 +521,6 @@ class MangaScreenModel(
             // ANK -->
             // Start the server outside the state update (its lambda may be retried) and after the
             // initial state is shown, but before fetching from a source which may depend on it
-            // ANK <--
             if ((
                     source is MergedSource &&
                         source.getMergedReferenceSources(manga).any {
@@ -534,6 +533,7 @@ class MangaScreenModel(
                 TorrentServerService.wait(10)
                 TorrentServerUtils.setTrackersList()
             }
+            // ANK <--
             // <-- (Torrent)
 
             // Start observe tracking since it only needs mangaId
