@@ -201,4 +201,6 @@
     <string name="skipped_reason_not_started_episode">Hiçbir bölüm izlenilmediği için atlandı</string>
     <string name="action_clear_anime">Animeleri temizle</string>
     <string name="episodes_from_database">Veri Tabanındaki Bölümler &amp; Geçmiş</string>
+    <string name="ext_torrent_short">Torrent</string>
+    <string name="ext_info_type">Tür</string>
 </resources>
