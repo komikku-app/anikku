@@ -270,7 +270,7 @@ class MangaScreen(
             onChapterClicked = { chapter, alt ->
                 scope.launchIO {
                     // ANK -->
-                    // Use the already-loaded merged sources: getMergedReferenceSources throws on missing references
+                    // Use the already-loaded state: querying the merge references could fail for a corrupted merge
                     if (successState.isTorrentSource()) {
                         // ANK <--
                         TorrentServerService.start()
