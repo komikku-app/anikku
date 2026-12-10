@@ -11,6 +11,8 @@
     <string name="torrentserver_is_running">Torrent Server is running</string>
     <string name="pref_torrent_trackers">Torrent Trackers</string>
     <string name="pref_reset_torrent_trackers_string">Reset default torrent trackers string</string>
+    <string name="ext_torrent_short">Torrent</string>
+    <string name="ext_info_type">Type</string>
 
     <!-- FlareSolverr -->
     <string name="flare_solver_user_agent_update_success">FlareSolverr is working. User agent updated. Please restart the app</string>

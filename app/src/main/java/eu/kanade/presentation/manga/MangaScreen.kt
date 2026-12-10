@@ -686,6 +686,11 @@ private fun MangaScreenSmallImpl(
                             // KMK -->
                             isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
                             // KMK <--
+                            // ANK -->
+                            isTorrentSource = remember(state.source, state.mergedData) {
+                                state.isTorrentSource()
+                            },
+                            // ANK <--
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
                             // KMK -->
@@ -1260,6 +1265,11 @@ private fun MangaScreenLargeImpl(
                                 // KMK -->
                                 isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
                                 // KMK <--
+                                // ANK -->
+                                isTorrentSource = remember(state.source, state.mergedData) {
+                                    state.isTorrentSource()
+                                },
+                                // ANK <--
                                 onCoverClick = onCoverClicked,
                                 doSearch = onSearch,
                                 // KMK -->

@@ -90,6 +90,7 @@ import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.browse.components.TorrentIcon
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.useBackground
@@ -130,6 +131,9 @@ fun MangaInfoBox(
     // KMK -->
     isSourceIncognito: Boolean,
     // KMK <--
+    // ANK -->
+    isTorrentSource: Boolean,
+    // ANK <--
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -198,6 +202,9 @@ fun MangaInfoBox(
                     // KMK -->
                     isSourceIncognito = isSourceIncognito,
                     // KMK <--
+                    // ANK -->
+                    isTorrentSource = isTorrentSource,
+                    // ANK <--
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     // KMK -->
@@ -218,6 +225,9 @@ fun MangaInfoBox(
                     // KMK -->
                     isSourceIncognito = isSourceIncognito,
                     // KMK <--
+                    // ANK -->
+                    isTorrentSource = isTorrentSource,
+                    // ANK <--
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     // KMK -->
@@ -480,6 +490,9 @@ private fun MangaAndSourceTitlesLarge(
     // KMK -->
     isSourceIncognito: Boolean,
     // KMK <--
+    // ANK -->
+    isTorrentSource: Boolean,
+    // ANK <--
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     // KMK -->
@@ -544,6 +557,9 @@ private fun MangaAndSourceTitlesLarge(
             // KMK -->
             isSourceIncognito = isSourceIncognito,
             // KMK <--
+            // ANK -->
+            isTorrentSource = isTorrentSource,
+            // ANK <--
             doSearch = doSearch,
             textAlign = TextAlign.Center,
             // KMK -->
@@ -563,6 +579,9 @@ private fun MangaAndSourceTitlesSmall(
     // KMK -->
     isSourceIncognito: Boolean,
     // KMK <--
+    // ANK -->
+    isTorrentSource: Boolean,
+    // ANK <--
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     // KMK -->
@@ -639,6 +658,9 @@ private fun MangaAndSourceTitlesSmall(
                 // KMK -->
                 isSourceIncognito = isSourceIncognito,
                 // KMK <--
+                // ANK -->
+                isTorrentSource = isTorrentSource,
+                // ANK <--
                 doSearch = doSearch,
                 // KMK -->
                 librarySearch = librarySearch,
@@ -661,6 +683,9 @@ private fun ColumnScope.MangaContentInfo(
     // KMK -->
     isSourceIncognito: Boolean,
     // KMK <--
+    // ANK -->
+    isTorrentSource: Boolean,
+    // ANK <--
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
     // KMK -->
@@ -839,6 +864,11 @@ private fun ColumnScope.MangaContentInfo(
                     tint = MaterialTheme.colorScheme.error,
                 )
             }
+            // ANK -->
+            if (isTorrentSource) {
+                TorrentIcon(modifier = Modifier.padding(end = 4.dp))
+            }
+            // ANK <--
             Text(
                 text = sourceName,
                 modifier = Modifier.clickableNoIndication(
