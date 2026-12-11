@@ -8,6 +8,69 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 
 ---
 
+## The WebView screen never destroys its WebViews
+
+- **Severity:** leak (pre-existing, from Mihon)
+- **Where:** the `WebView` `onDispose` and the `windowStack` in `app/src/main/java/eu/kanade/presentation/webview/WebViewScreenContent.kt`.
+- **What happens:** the page and every window it opens with `window.open` (`onCreateWindow`) each get their own `WebView`, kept in `WebViewWindow.webView` so it can be shown again after going back. Only the WebView currently composed gets `onDispose`, and it is destroyed only when its window is no longer in `windowStack`. The first window is never popped (`popState` only pops while the stack has more than one), so when the screen closes, the current window is always still on the stack and no WebView is destroyed, with or without popups. They keep their page, clients and renderer resources until they are garbage collected. A page that navigates itself meanwhile can also show its "Leave site?" dialog (`onJsBeforeUnload`) over another screen.
+- **How to hit it:** open a source's site in WebView and close the screen. With popups open, their WebViews are kept too.
+- **Fix:** when the composable leaves composition (a `DisposableEffect` over the screen), destroy every window's `webView`.
+- **Upstream:** not fixed; Mihon main, Komikku master and Animiru's `animiru-new-main` have the same dispose logic. Aniyomi main has no multi-window WebView.
+
+## A Cloudflare challenge asks for a tick in the WebView screen with a desktop user agent
+
+- **Severity:** minor (only sources or settings with a desktop, iPhone or Firefox user agent)
+- **Where:** the WebView screen, with the user agent `WebView.setUserAgent` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/util/system/WebViewUtil.kt` sets. `CloudflareInterceptor` solves such a challenge with an Android user agent instead, but tries the source's own first.
+- **What happens:** Cloudflare asks the user to tick its box, where the default Android user agent passes by itself within 10 seconds. A background solve usually passes, but right after the refused try Cloudflare sometimes asks the Android user agent too (3 of 15 solves on one of two sites tested, none of 7 with the Android user agent alone). That request then fails; the next one worked in the two cases where one was made. A source that sets its user agent in an interceptor of its own gets no Android attempt, as that interceptor would put its own back. Neither does a solve that runs out of its 30 seconds without Cloudflare reporting that it wants the tick, which a WebView without `JS_INJECTION_IN_FRAME_AND_WORLD` can miss when the page is slow to load (not seen in testing).
+- **How to hit it:** use a source whose headers set a desktop user agent, or set one as the default user agent in the advanced settings, and open a site with a Cloudflare challenge in the WebView screen.
+- **Fix:** none without pretending to be another browser in JavaScript too (`navigator.platform` is `Linux aarch64`). A source can avoid it by keeping an Android user agent. Trying the Android user agent first in the background would avoid the failed solves, but would change the user agent of sites that accept the source's.
+- **Upstream:** not tested there; Komikku, Mihon and Animiru set the user agent the same way and have no fallback.
+
+## What's new from the just-updated dialog is lost if the activity is recreated during the lookup
+
+- **Severity:** minor (only while the release notes are being fetched, usually under a second)
+- **Where:** `onOpenWhatsNew` of the `WhatsNewDialog` in `MainActivity.onCreate` (`app/src/main/java/eu/kanade/tachiyomi/ui/main/MainActivity.kt`), which calls `AboutScreen.getReleaseNotes`.
+- **What happens:** the lookup runs on `Migrator.scope`, an app-wide `CoroutineScope`, not the activity, and its result pushes `WhatsNewScreen` with `navigator?.push`, the field of the activity that started it. If the activity is recreated (rotation, theme change) before the lookup ends, the screen goes to the old activity's navigator and never shows. `isCheckingWhatsNew` is only remembered, so the new activity also forgets that the lookup ran.
+- **How to hit it:** update the app, tap "What's new" in the just-updated dialog and rotate the device before the screen opens.
+- **Fix:** run the lookup in the composition (`rememberCoroutineScope`) or keep its result in saved state, and push `WhatsNewScreen` from the current navigator. Making only `isCheckingWhatsNew` `rememberSaveable` doesn't help: the old lookup's `onFinish` clears the old composition's copy, not the restored one, and the screen still goes to the old navigator.
+- **Upstream:** not fixed in Komikku master, where this flow comes from (its `ISSUES.md` has the same entry). Not applicable to Animiru, Aniyomi or Mihon, which have no such flow.
+
+## A leftover `update.apk` from an earlier update is resumed into the next one
+
+- **Severity:** minor (needs an earlier update downloaded in the app, then a larger APK for the next one)
+- **Where:** `downloadApk` in `app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateDownloadJob.kt` and `downloadFileWithResume` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/network/NetworkHelper.kt`; nothing in `AppUpdateBroadcast` deletes the file.
+- **What happens:** the APK is always downloaded to `update.apk` in the external cache, and the download resumes from that file's length with `Range: bytes=<length>-`. Nothing deletes the file after an install, and nothing records which URL it came from. The next update's download asks for the new APK starting at the old APK's size, so when the new one is larger the file becomes the old APK's start plus the new one's end, and the install fails with "Could not install update". When the new APK is smaller the server answers 416, the file is deleted and the download starts over, which only wastes the first request.
+- **How to hit it:** update the app through the in-app updater, then download the next release (or a preview from What's coming) the same way once its APK is larger.
+- **Fix:** port Komikku's `82d21b542f` ("Delete the downloaded update APK once the app is replaced"): delete `update.apk` on `ACTION_MY_PACKAGE_REPLACED` in `AppUpdateBroadcast`, and only resume when the file came from the same URL (Komikku records it in `update.apk.url` through `UpdateApkFile`).
+- **Upstream:** fixed in Komikku master by `82d21b542f`. Not applicable to Animiru, Aniyomi or Mihon, which have no resume download.
+
+## A replaced or cancelled app update download keeps writing to `update.apk`
+
+- **Severity:** race (needs a download replaced while it runs, then a network error in the old one)
+- **Where:** `downloadFileWithResume` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/network/NetworkHelper.kt`, called from `downloadApk` in `app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateDownloadJob.kt`.
+- **What happens:** the function is blocking code: it never checks whether its worker was cancelled, never cancels the OkHttp call, and `exponentialBackoff` sleeps the thread. When WorkManager cancels the worker (`AppUpdateDownloadJob.stop`, or `start` replacing it with `ExistingWorkPolicy.REPLACE`), the old download keeps running until its stream ends or it runs out of retries. Each retry reopens `outputFile` by path and resumes from its length, so it can append bytes of the old release to the APK the new worker is downloading, and the install fails as an invalid package. A replacement of the same URL writes the same bytes at the same offsets, which is harmless.
+- **How to hit it:** while an auto-download of a stable release runs, tap Download in What's coming (a preview APK). Lose the network briefly so the old download fails and retries before the new one finishes.
+- **Fix:** make the loop cancellable: pass the worker's `isStopped` (or make the function `suspend` and use `ensureActive`), check it between reads and before each retry, and cancel the call when it is set. Or download each URL to its own temporary file and rename it to `update.apk` when complete.
+- **Upstream:** not fixed in Komikku master, where this resume download comes from. Not applicable to Animiru, Aniyomi or Mihon, which download the update without it.
+
+## A resumed app update download is corrupted when the server ignores `Range`
+
+- **Severity:** minor (GitHub's release downloads honor `Range`; needs a server or proxy that doesn't)
+- **Where:** `downloadFileWithResume` and `saveResponseToFile` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/network/NetworkHelper.kt`.
+- **What happens:** a resumed request sends `Range: bytes=<length>-`, and any successful response is written from that offset. A server that ignores the header answers 200 with the whole file, which is then written after the bytes already there: the APK grows by the part already downloaded and fails to install.
+- **How to hit it:** interrupt an app update download, then resume it through a proxy or mirror that strips `Range` or answers 200.
+- **Fix:** write from the offset only for a 206. For a 200 with `downloadedBytes > 0`, truncate the file (`setLength(0)`) and write from 0. This belongs with the cancellation fix above, in the same shared helper.
+- **Upstream:** not fixed in Komikku master, where this resume download comes from. Not applicable to Animiru, Aniyomi or Mihon.
+
+## An extension's own `CancellationException` silently stops migration, merging, merged updates and downloads
+
+- **Severity:** minor (needs an extension that throws a `CancellationException` itself, such as its own `withTimeout` firing)
+- **Where:** the catches that rethrow every `CancellationException` around extension calls: `migrateMangas` in `app/src/main/java/mihon/feature/migration/list/MigrationListScreenModel.kt`, `mergeWithAnother` in `app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreen.kt`, `fetchChaptersAndSync` in `app/src/main/java/eu/kanade/tachiyomi/source/online/all/MergedSource.kt`, and the catches in `launchDownloadJob`, `downloadEpisode` and `getOrDownloadVideoFile` in `app/src/main/java/eu/kanade/tachiyomi/data/download/Downloader.kt`.
+- **What happens:** `if (e is CancellationException) throw e` can't tell the coroutine's own cancellation from a `CancellationException` the extension throws, so the extension's one ends the coroutine it runs in as if the user had cancelled it, without an error: the migration stops and closes its dialog, the merge does nothing, a merged entry's episode update ends, and a download's job ends while the episode stays marked as downloading, so the downloader waits on it and starts no other episode of that source until the queue changes.
+- **How to hit it:** use an extension whose `getEpisodeList` wraps its request in `withTimeout`, or whose `getVideoList` does, and let it time out during a migration, a merged entry's update or a download.
+- **Fix:** replace the rethrow with `ensureActive()` (or `currentCoroutineContext().ensureActive()` in a plain `suspend fun`), so only the coroutine's own cancellation is rethrown and the extension's one is handled as a failure. Check for each catch what a failure there should do.
+- **Upstream:** not fixed; Mihon main's and Animiru's `Downloader` and Aniyomi main's `AnimeDownloader` rethrow the same way, and Komikku master logs the same problem for its migration, merge, `MergedSource` and `Downloader`.
+
 ## Other apps on the device can tunnel through the WebView proxy while it's on
 
 - **Severity:** minor (only while a Cloudflare solve or the WebView screen is open, and the other app gains only Anikku's network identity)
