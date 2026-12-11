@@ -19,6 +19,8 @@ import eu.kanade.tachiyomi.util.system.notificationBuilder
 import exh.log.xLogE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.ank.AMR
@@ -60,19 +62,30 @@ class TorrentServerService : Service() {
     @Suppress("MagicNumber")
     private fun startServer() {
         serviceScope.launch {
-            if (TorrentServerApi.echo() == "") {
-                torrServer.TorrServer.startTorrentServer(filesDir.absolutePath)
-                // ANK -->
-                setTrackersAndWait(10)
-                // ANK <--
+            // ANK -->
+            // The native library exits the app if it is started while already listening, so a start that comes
+            // while another one is still booting the server must wait for it, then see the server answer.
+            // A server this process started is never started again, even when it does not answer
+            serverMutex.withLock {
+                if (!isServerStarted && TorrentServerApi.echo() == "") {
+                    torrServer.TorrServer.startTorrentServer(filesDir.absolutePath)
+                    isServerStarted = true
+                    setTrackersAndWait(10)
+                }
             }
+            // ANK <--
         }
     }
 
     private fun stopServer() {
         serviceScope.launch {
-            torrServer.TorrServer.stopTorrentServer()
-            TorrentServerApi.shutdown()
+            // ANK -->
+            serverMutex.withLock {
+                torrServer.TorrServer.stopTorrentServer()
+                isServerStarted = false
+                TorrentServerApi.shutdown()
+            }
+            // ANK <--
             applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
             stopSelf()
         }
@@ -130,6 +143,14 @@ class TorrentServerService : Service() {
         const val ACTION_START = "start_torrent_server"
         const val ACTION_STOP = "stop_torrent_server"
         val applicationContext = Injekt.get<Application>()
+
+        // ANK -->
+        // Process-wide, like the native server, which outlives this service
+        private val serverMutex = Mutex()
+
+        // Whether this process started the native server and has not stopped it since. Guarded by [serverMutex]
+        private var isServerStarted = false
+        // ANK <--
 
         @Suppress("TooGenericExceptionCaught")
         fun start() {
