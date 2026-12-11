@@ -13,7 +13,14 @@ import java.net.URLEncoder
 object TorrentServerUtils {
     private val preferences: TorrentServerPreferences by injectLazy()
 
-    val hostUrl = "http://${getLocalIpAddress()}:${preferences.port().get()}"
+    // ANK -->
+    // Built on every use, since the device's IP address can change while the app runs. The bundled server
+    // always listens on its default port
+    val hostUrl: String
+        get() = "http://${getLocalIpAddress()}:$SERVER_PORT"
+
+    private const val SERVER_PORT = 8090
+    // ANK <--
 
     fun setTrackersList() {
         // ANK -->

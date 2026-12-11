@@ -383,7 +383,6 @@ object PlayerSettingsPlayerScreen : SearchableSettings {
         )
     }
 
-    @Suppress("SwallowedException", "TooGenericExceptionCaught")
     @Composable
     private fun getTorrentServerGroup(
         torrentServerPreferences: TorrentServerPreferences,
@@ -396,19 +395,10 @@ object PlayerSettingsPlayerScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(AMR.strings.pref_category_torrentserver),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.EditTextPreference(
-                    preference = torrentServerPreferences.port(),
-                    title = stringResource(AMR.strings.pref_torrentserver_port),
-                    onValueChanged = {
-                        try {
-                            Integer.parseInt(it)
-                            TorrentServerService.stop()
-                            true
-                        } catch (_: Exception) {
-                            false
-                        }
-                    },
-                ),
+                // ANK -->
+                // No port preference: the bundled server always listens on its default port, so another port
+                // only made the app lose the server
+                // ANK <--
                 Preference.PreferenceItem.MultiLineEditTextPreference(
                     preference = torrentServerPreferences.trackers(),
                     subtitle = trackersPref.asState(scope).value
