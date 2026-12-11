@@ -11,7 +11,6 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
-import eu.kanade.tachiyomi.data.torrentServer.service.TorrentServerService
 import eu.kanade.tachiyomi.torrentServer.TorrentServerPreferences
 import eu.kanade.tachiyomi.ui.player.AMNIS
 import eu.kanade.tachiyomi.ui.player.JUST_PLAYER
@@ -30,6 +29,7 @@ import eu.kanade.tachiyomi.ui.player.X_PLAYER
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
 import eu.kanade.tachiyomi.util.LocalHttpServerService
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
@@ -408,17 +408,23 @@ object PlayerSettingsPlayerScreen : SearchableSettings {
                             postfix = if (trackersPref.asState(scope).value.lines().size > 2) "\n..." else "",
                         ),
                     title = context.stringResource(AMR.strings.pref_torrent_trackers),
-                    onValueChanged = {
-                        TorrentServerService.stop()
+                    // ANK -->
+                    // Don't stop the server, which would end any torrent stream or download. The list is sent again
+                    // each time the server is used, but the native library can keep its cached list until a restart
+                    onValueChanged = { newTrackers ->
+                        if (newTrackers != trackers) context.toast(MR.strings.requires_app_restart)
                         true
                     },
+                    // ANK <--
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(AMR.strings.pref_reset_torrent_trackers_string),
                     enabled = remember(trackers) { trackers != trackersPref.defaultValue() },
                     onClick = {
                         trackersPref.delete()
-                        context.stringResource(MR.strings.requires_app_restart)
+                        // ANK -->
+                        context.toast(MR.strings.requires_app_restart)
+                        // ANK <--
                     },
                 ),
             ),
