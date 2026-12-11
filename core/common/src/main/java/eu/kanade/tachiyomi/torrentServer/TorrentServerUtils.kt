@@ -15,10 +15,15 @@ object TorrentServerUtils {
 
     val hostUrl = "http://${getLocalIpAddress()}:${preferences.port().get()}"
 
-    // Is necessary separate the trackers by comma because is hardcoded in go-torrent-server
-    private val animeTrackers = preferences.trackers().get().split("\n").joinToString(",\n")
-
     fun setTrackersList() {
+        // ANK -->
+        // Read the preference on every call so edited trackers are sent without restarting the app
+        // Is necessary separate the trackers by comma because is hardcoded in go-torrent-server
+        val animeTrackers = preferences.trackers().get().lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(",\n")
+        // ANK <--
         torrServer.TorrServer.addTrackers(animeTrackers)
     }
 
