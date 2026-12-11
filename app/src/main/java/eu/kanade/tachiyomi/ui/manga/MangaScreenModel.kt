@@ -72,7 +72,6 @@ import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.source.isSourceForTorrents
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.all.MergedSource
-import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.ui.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.isLoading
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.removeDuplicates
@@ -525,8 +524,8 @@ class MangaScreenModel(
             // which could be missing for a corrupted merge. Keep in sync with State.Success.isTorrentSource()
             if (source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true) {
                 TorrentServerService.start()
-                TorrentServerService.wait(10)
-                TorrentServerUtils.setTrackersList()
+                // Keep fetching even if the server never answered: the source may not need it
+                TorrentServerService.setTrackersAndWait(10)
             }
             // ANK <--
             // <-- (Torrent)

@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.torrentServer.TorrentServerApi
 import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import exh.log.xLogE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
@@ -61,8 +62,9 @@ class TorrentServerService : Service() {
         serviceScope.launch {
             if (TorrentServerApi.echo() == "") {
                 torrServer.TorrServer.startTorrentServer(filesDir.absolutePath)
-                wait(10)
-                TorrentServerUtils.setTrackersList()
+                // ANK -->
+                setTrackersAndWait(10)
+                // ANK <--
             }
         }
     }
@@ -170,5 +172,20 @@ class TorrentServerService : Service() {
             }
             return true
         }
+
+        // ANK -->
+        /**
+         * Sends the trackers list, then waits about [timeout] seconds at most for the server to answer.
+         * The native library keeps the trackers even while the server is not answering, so they are always sent.
+         *
+         * @return false if the server never answered.
+         */
+        fun setTrackersAndWait(timeout: Int): Boolean {
+            TorrentServerUtils.setTrackersList()
+            return wait(timeout).also { isReady ->
+                if (!isReady) xLogE("Torrent server did not respond")
+            }
+        }
+        // ANK <--
     }
 }

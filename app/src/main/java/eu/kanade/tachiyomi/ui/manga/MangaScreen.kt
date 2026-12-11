@@ -71,7 +71,6 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isLocalOrStub
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.getMangaUrl
-import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsScreen
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
@@ -107,6 +106,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withNonCancellableContext
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.manga.model.Manga
@@ -115,6 +115,7 @@ import tachiyomi.domain.source.model.StubSource
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -274,8 +275,14 @@ class MangaScreen(
                     if (successState.isTorrentSource()) {
                         // ANK <--
                         TorrentServerService.start()
-                        TorrentServerService.wait(10)
-                        TorrentServerUtils.setTrackersList()
+                        // ANK -->
+                        if (!TorrentServerService.setTrackersAndWait(10)) {
+                            withUIContext { context.toast(AMR.strings.torrentserver_not_responding) }
+                            // The player would wait for the server again, then fail to load a torrent link.
+                            // Only a merged entry may have this episode from a source that does not need it
+                            if (successState.mergedData == null) return@launchIO
+                        }
+                        // ANK <--
                     }
                     val extPlayer = screenModel.alwaysUseExternalPlayer != alt
                     openEpisode(context, chapter, extPlayer)
