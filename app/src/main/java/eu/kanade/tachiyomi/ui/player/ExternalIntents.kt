@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateJob
 import eu.kanade.domain.track.service.TrackPreferences
@@ -108,7 +108,7 @@ class ExternalIntents {
                 context = context,
                 playerData = PlayerData(
                     // ANK -->
-                    incognitoMode = source.isNsfw(anime.id) || basePreferences.incognitoMode().get(),
+                    incognitoMode = source.isNsfw(anime.id) || getIncognitoState.await(source.id, anime.id),
                     // ANK <--
                     animeId = anime.id,
                     // AM (CU)>
@@ -423,6 +423,9 @@ class ExternalIntents {
         if (animeId == null || episodeId == null) return
 
         val anime = anime
+        // ANK -->
+        val source = source
+        // ANK <--
         val currentExtEpisode = episode
         val currentPosition: Long
         val duration: Long
@@ -461,6 +464,10 @@ class ExternalIntents {
                 // ANK <--
             }
             // <-- AM (DISCORD)
+            // ANK -->
+            // Global or the anime's per-extension incognito, like the internal player
+            if (getIncognitoState.await(source.id, anime.id)) return@launchIO
+            // ANK <--
             if (cause == "playback_completion" || (currentPosition == duration && duration == 0L)) {
                 saveEpisodeProgress(
                     currentExtEpisode,
@@ -488,15 +495,16 @@ class ExternalIntents {
     private val playerPreferences: PlayerPreferences = Injekt.get()
     private val downloadPreferences: DownloadPreferences = Injekt.get()
     private val trackPreferences: TrackPreferences = Injekt.get()
-    private val basePreferences: BasePreferences by injectLazy()
+    // ANK -->
+    private val getIncognitoState: GetIncognitoState by injectLazy()
+    // ANK <--
 
     /**
-     * Saves this episode's last seen history if incognito mode isn't on.
+     * Saves this episode's last seen history. The caller skips it in incognito mode.
      *
      * @param currentEpisode the episode to update.
      */
     private suspend fun saveEpisodeHistory(currentEpisode: Episode) {
-        if (basePreferences.incognitoMode().get()) return
         upsertHistory.await(
             HistoryUpdate(currentEpisode.id, Date(), 0),
         )
@@ -504,7 +512,7 @@ class ExternalIntents {
 
     /**
      * Saves this episode's progress (last seen second and whether it's seen).
-     * Only if incognito mode isn't on
+     * The caller skips it in incognito mode.
      *
      * @param currentEpisode the episode to update.
      * @param anime the anime of the episode.
@@ -517,7 +525,6 @@ class ExternalIntents {
         lastSecondSeen: Long,
         totalSeconds: Long,
     ) {
-        if (basePreferences.incognitoMode().get()) return
         val currEp = currentEpisode ?: return
 
         if (totalSeconds > 0L) {
