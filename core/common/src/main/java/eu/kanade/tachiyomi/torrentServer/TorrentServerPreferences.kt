@@ -5,7 +5,9 @@ import tachiyomi.core.common.preference.PreferenceStore
 class TorrentServerPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
-    // ANK: `port()` was removed, since the bundled server always listens on its default port
+    // ANK -->
+    // `port()` was removed, since the bundled server always listens on its default port
+    // ANK <--
 
     fun trackers() = preferenceStore.getString(
         "pref_torrent_trackers",
