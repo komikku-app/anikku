@@ -203,4 +203,5 @@
     <string name="episodes_from_database">Veri Tabanındaki Bölümler &amp; Geçmiş</string>
     <string name="ext_torrent_short">Torrent</string>
     <string name="ext_info_type">Tür</string>
+    <string name="torrentserver_not_responding">Torrent Server yanıt vermiyor</string>
 </resources>
