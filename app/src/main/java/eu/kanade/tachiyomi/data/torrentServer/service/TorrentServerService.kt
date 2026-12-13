@@ -50,7 +50,9 @@ class TorrentServerService : Service() {
                         return START_STICKY
                     }
                     ACTION_STOP -> {
-                        stopServer()
+                        // ANK -->
+                        stopServer(startId)
+                        // ANK <--
                         return START_NOT_STICKY
                     }
                 }
@@ -77,7 +79,9 @@ class TorrentServerService : Service() {
         }
     }
 
-    private fun stopServer() {
+    // ANK -->
+    private fun stopServer(startId: Int) {
+        // ANK <--
         serviceScope.launch {
             // ANK -->
             serverMutex.withLock {
@@ -85,9 +89,12 @@ class TorrentServerService : Service() {
                 isServerStarted = false
                 TorrentServerApi.shutdown()
             }
+            // A start request that came in while the server was stopping keeps the service, and its notification,
+            // running: it starts the server again, which must not be left without its foreground service
+            if (stopSelfResult(startId)) {
+                applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+            }
             // ANK <--
-            applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
-            stopSelf()
         }
     }
 
