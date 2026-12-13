@@ -16,8 +16,11 @@ import eu.kanade.tachiyomi.torrentServer.TorrentServerApi
 import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import exh.log.xLogE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.ank.AMR
@@ -47,7 +50,9 @@ class TorrentServerService : Service() {
                         return START_STICKY
                     }
                     ACTION_STOP -> {
-                        stopServer()
+                        // ANK -->
+                        stopServer(startId)
+                        // ANK <--
                         return START_NOT_STICKY
                     }
                 }
@@ -59,20 +64,37 @@ class TorrentServerService : Service() {
     @Suppress("MagicNumber")
     private fun startServer() {
         serviceScope.launch {
-            if (TorrentServerApi.echo() == "") {
-                torrServer.TorrServer.startTorrentServer(filesDir.absolutePath)
-                wait(10)
-                TorrentServerUtils.setTrackersList()
+            // ANK -->
+            // The native library exits the app if it is started while already listening, so a start that comes
+            // while another one is still booting the server must wait for it, then see the server answer.
+            // A server this process started is never started again, even when it does not answer
+            serverMutex.withLock {
+                if (!isServerStarted && TorrentServerApi.echo() == "") {
+                    torrServer.TorrServer.startTorrentServer(filesDir.absolutePath)
+                    isServerStarted = true
+                    setTrackersAndWait(10)
+                }
             }
+            // ANK <--
         }
     }
 
-    private fun stopServer() {
+    // ANK -->
+    private fun stopServer(startId: Int) {
+        // ANK <--
         serviceScope.launch {
-            torrServer.TorrServer.stopTorrentServer()
-            TorrentServerApi.shutdown()
-            applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
-            stopSelf()
+            // ANK -->
+            serverMutex.withLock {
+                torrServer.TorrServer.stopTorrentServer()
+                isServerStarted = false
+                TorrentServerApi.shutdown()
+            }
+            // A start request that came in while the server was stopping keeps the service, and its notification,
+            // running: it starts the server again, which must not be left without its foreground service
+            if (stopSelfResult(startId)) {
+                applicationContext.cancelNotification(Notifications.ID_TORRENT_SERVER)
+            }
+            // ANK <--
         }
     }
 
@@ -129,6 +151,14 @@ class TorrentServerService : Service() {
         const val ACTION_STOP = "stop_torrent_server"
         val applicationContext = Injekt.get<Application>()
 
+        // ANK -->
+        // Process-wide, like the native server, which outlives this service
+        private val serverMutex = Mutex()
+
+        // Whether this process started the native server and has not stopped it since. Guarded by [serverMutex]
+        private var isServerStarted = false
+        // ANK <--
+
         @Suppress("TooGenericExceptionCaught")
         fun start() {
             try {
@@ -170,5 +200,20 @@ class TorrentServerService : Service() {
             }
             return true
         }
+
+        // ANK -->
+        /**
+         * Sends the trackers list, then waits about [timeout] seconds at most for the server to answer.
+         * The native library keeps the trackers even while the server is not answering, so they are always sent.
+         *
+         * @return false if the server never answered.
+         */
+        fun setTrackersAndWait(timeout: Int): Boolean {
+            TorrentServerUtils.setTrackersList()
+            return wait(timeout).also { isReady ->
+                if (!isReady) xLogE("Torrent server did not respond")
+            }
+        }
+        // ANK <--
     }
 }

@@ -13,12 +13,24 @@ import java.net.URLEncoder
 object TorrentServerUtils {
     private val preferences: TorrentServerPreferences by injectLazy()
 
-    val hostUrl = "http://${getLocalIpAddress()}:${preferences.port().get()}"
+    // ANK -->
+    // Built on every use, since the device's IP address can change while the app runs. The bundled server
+    // always listens on its default port
+    val hostUrl: String
+        get() = "http://${getLocalIpAddress()}:$SERVER_PORT"
 
-    // Is necessary separate the trackers by comma because is hardcoded in go-torrent-server
-    private val animeTrackers = preferences.trackers().get().split("\n").joinToString(",\n")
+    private const val SERVER_PORT = 8090
+    // ANK <--
 
     fun setTrackersList() {
+        // ANK -->
+        // Read the preference on every call so edited trackers are sent without restarting the app
+        // Is necessary separate the trackers by comma because is hardcoded in go-torrent-server
+        val animeTrackers = preferences.trackers().get().lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(",\n")
+        // ANK <--
         torrServer.TorrServer.addTrackers(animeTrackers)
     }
 
