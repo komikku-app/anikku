@@ -48,7 +48,7 @@ class WebViewProxyTest {
                 }
             }
 
-            withProxy { proxyPort ->
+            withProxy(allowAnyTarget = true) { proxyPort ->
                 Socket("127.0.0.1", proxyPort).use { client ->
                     client.soTimeout = 5_000
                     client.getOutputStream().write(
@@ -86,8 +86,27 @@ class WebViewProxyTest {
         }
     }
 
-    private fun withProxy(dns: Dns = Dns.SYSTEM, block: (port: Int) -> Unit) {
-        TunnelServer(dns = { dns }, okHttpAddress = { null }).use { server ->
+    @Test
+    fun `Targets on the device are refused`() {
+        val dns = Dns { listOf(InetAddress.getByName("127.0.0.1")) }
+        withProxy(dns) { proxyPort ->
+            listOf("127.0.0.1:$proxyPort", "[::1]:443", "169.254.1.1:443", "localhost.example:443").forEach { target ->
+                Socket("127.0.0.1", proxyPort).use { client ->
+                    client.soTimeout = 5_000
+                    client.getOutputStream().write("CONNECT $target HTTP/1.1\r\n\r\n".toByteArray())
+                    client.getInputStream().readHead() shouldBe "HTTP/1.1 403 Forbidden"
+                }
+            }
+        }
+    }
+
+    private fun withProxy(dns: Dns = Dns.SYSTEM, allowAnyTarget: Boolean = false, block: (port: Int) -> Unit) {
+        val server = if (allowAnyTarget) {
+            TunnelServer(dns = { dns }, okHttpAddress = { null }, isAllowedTarget = { true })
+        } else {
+            TunnelServer(dns = { dns }, okHttpAddress = { null })
+        }
+        server.use {
             block(server.address.substringAfterLast(':').toInt())
         }
     }

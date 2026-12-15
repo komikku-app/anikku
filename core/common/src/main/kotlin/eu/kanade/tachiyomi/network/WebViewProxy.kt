@@ -1,5 +1,8 @@
 package eu.kanade.tachiyomi.network
 
+import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.webkit.ProxyConfig
@@ -184,13 +187,18 @@ object WebViewProxy {
     }
 
     /**
-     * Whether OkHttp reaches sites through a proxy. NetworkHelper sets none, so OkHttp follows the system's, like the
-     * WebView does without an override.
+     * Whether OkHttp may reach sites through a proxy. NetworkHelper sets none, so OkHttp follows the system's, like the
+     * WebView does without an override. Any proxy the network has counts, whichever hosts it applies to, as a PAC
+     * script or exclusion list can send some hosts through it and others direct.
      */
     private fun hasSystemProxy(): Boolean = try {
-        ProxySelector.getDefault()?.select(URI("https://example.com"))
-            .orEmpty()
-            .any { it.type() != Proxy.Type.DIRECT }
+        val networkProxy = Injekt.get<Application>().getSystemService(ConnectivityManager::class.java)?.defaultProxy
+        val hasNetworkProxy = networkProxy != null &&
+            (!networkProxy.host.isNullOrEmpty() || networkProxy.pacFileUrl != Uri.EMPTY)
+        hasNetworkProxy ||
+            ProxySelector.getDefault()?.select(URI("https://example.com"))
+                .orEmpty()
+                .any { it.type() != Proxy.Type.DIRECT }
     } catch (e: Exception) {
         xLogE("Failed to check the system proxy", e)
         false
@@ -231,6 +239,8 @@ object WebViewProxy {
 internal class TunnelServer(
     private val dns: () -> Dns,
     private val okHttpAddress: (host: String) -> InetAddress?,
+    // Other apps on the device can reach the proxy too: don't let them reach the device itself through it
+    private val isAllowedTarget: (InetAddress) -> Boolean = { !it.isOnDevice() },
 ) : Closeable {
 
     // IPv4, as a bare IPv6 address like ::1 is not a valid proxy rule
@@ -274,7 +284,18 @@ internal class TunnelServer(
                 return
             }
 
-            val remote = connect(host, port) ?: run {
+            val addresses = resolve(host) ?: run {
+                client.reply("502 Bad Gateway")
+                client.closeTracked()
+                return
+            }
+            val allowed = addresses.filter(isAllowedTarget)
+            if (allowed.isEmpty()) {
+                client.reply("403 Forbidden")
+                client.closeTracked()
+                return
+            }
+            val remote = connect(allowed, port) ?: run {
                 client.reply("502 Bad Gateway")
                 client.closeTracked()
                 return
@@ -295,18 +316,18 @@ internal class TunnelServer(
         }
     }
 
-    private fun connect(host: String, port: Int): Socket? {
-        val addresses = try {
-            if (host.contains(':') || IPV4_REGEX.matches(host)) {
-                // An IP literal: no lookup happens
-                listOf(InetAddress.getByName(host))
-            } else {
-                dns().lookup(host).orderLikeOkHttp(okHttpAddress(host))
-            }
-        } catch (_: Exception) {
-            return null
+    private fun resolve(host: String): List<InetAddress>? = try {
+        if (host.contains(':') || IPV4_REGEX.matches(host)) {
+            // An IP literal: no lookup happens
+            listOf(InetAddress.getByName(host))
+        } else {
+            dns().lookup(host).orderLikeOkHttp(okHttpAddress(host))
         }
+    } catch (_: Exception) {
+        null
+    }
 
+    private fun connect(addresses: List<InetAddress>, port: Int): Socket? {
         addresses.forEachIndexed { index, address ->
             val socket = Socket()
             try {
@@ -408,6 +429,13 @@ internal class TunnelServer(
             val port = authority.substring(separator + 1).toIntOrNull()?.takeIf { it in 1..65535 } ?: return null
             return host to port
         }
+
+        /**
+         * Whether the address is the device's own or only reachable from its link. The WebView never needs the proxy
+         * for those: Chromium already goes direct to loopback addresses.
+         */
+        private fun InetAddress.isOnDevice() =
+            isLoopbackAddress || isAnyLocalAddress || isLinkLocalAddress || isMulticastAddress
 
         private fun Closeable.closeQuietly() {
             try {
