@@ -6,6 +6,8 @@ Tracks which upstream commits still need to be cherry-picked into Anikku.
 - **Generator:** `update_cherrypick_log.py`. This is deterministic Python 3.9+ that needs only the standard library and `git` 2.31 or newer (`--diff-merges`).
 - **AI review:** `SKILL.md`, a Claude Code skill (`/cherrypick-log`). It runs the generator and then resolves the
   rows the generator couldn't decide (`?`) by comparing code.
+- **Name map:** [`NAMING.md`](../cherry-pick/NAMING.md) in the `cherry-pick` skill's folder. Upstream's names for files,
+  classes, methods, columns, preference keys and strings, with Anikku's, which the review needs to find a change here.
 - **Settings:** `config.json`.
 
 The script decides everything that has a mechanical answer: the list itself, its order, the filters, matching
@@ -424,6 +426,8 @@ Tuning constants (similarity threshold, date limits, minimum title words, module
 3. Add the remotes (`git remote add <name> <url>`) and run the script.
 4. Search `README.md`, `SKILL.md` and the script's `FORK_MARKERS` / `APP_NAME_RE` for project-specific wording (Komikku,
    Animiru, `// ANK` markers, `AGENTS.md`) and adjust it.
+5. `SKILL.md` sends the review to `../cherry-pick/NAMING.md`, which isn't in this folder and describes Anikku. Write a
+   map for that repo, or remove those mentions if its names are the same as upstream's.
 
 The only hard requirement is that the fork records upstream picks with `git cherry-pick -x` (`cherry picked from commit
 …`) or `owner/repo#N` references in commit titles.

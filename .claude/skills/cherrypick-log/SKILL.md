@@ -15,6 +15,9 @@ Everything for this tool lives in this folder (`.claude/skills/cherrypick-log/`)
 | `config.json` | Main upstream + additional upstreams, target branch, start date (`since`), output path, excluded identities, and per upstream the optional keys (in Anikku `partial_ignore_paths` on komikku and animiru, `github_aliases` on animiru) |
 | `README.md` | Human documentation: rules, columns, commands, porting to another project |
 
+The `cherry-pick` skill's [`NAMING.md`](../cherry-pick/NAMING.md) maps upstream names to Anikku's (files, classes,
+methods, columns, preference keys, strings). Use it in every review (section 3).
+
 Anikku's upstreams (AGENTS.md "Upstreams"): general app changes come from **Komikku** (Mihon and TachiyomiSY changes only
 through Komikku, never picked from Mihon directly), anime and player changes from **Animiru**, and **Aniyomi** is
 archived. When Animiru and Komikku both picked the same Mihon change, Anikku takes Komikku's.
@@ -158,11 +161,17 @@ For upstream commit `H` (already fetched locally):
      here (code Anikku dropped, a dependency it doesn't use; say which in the note). Otherwise keep **?** with a note
      naming what is missing.
 3. Otherwise, search `master` for the change itself:
-   - `git grep -n -F '<distinctive added line>' master -- <path>` (changes may be wrapped in `// ANK`, `// KMK`,
-     `// SY`, `// AM` or `// AY` markers, or be in a renamed file: Anikku uses Mihon's Manga / Chapter classes with
-     `typealias Anime = Manga` / `Episode = Chapter`, so Aniyomi's and Animiru's `anime` / `episode` paths and names
-     often differ here).
-   - `git log master --oneline -S'<distinctive snippet>' --since=<upstream date - 6 months>`.
+   - First translate the paths and names with `NAMING.md`: its section 1 tells which names each layer uses, and
+     `grep -n '<name>' .claude/skills/cherry-pick/NAMING.md` finds a single one. Animiru's and Aniyomi's `anime` /
+     `episode` files are mostly `manga` / `chapter` here, and Komikku's names differ in the source API, SQLDelight,
+     trackers, the player, constants, preference keys and strings.
+   - `git grep -n -F '<distinctive added line, with Anikku's names>' master -- <Anikku's path>`. The change may be
+     wrapped in `// ANK`, `// KMK`, `// SY`, `// AM` or `// AY` markers. If the path is a file with only a typealias,
+     search the real file (`NAMING.md` section 1).
+   - `git log master --oneline -S'<distinctive snippet>' --since=<upstream date - 6 months>`, with Anikku's names, and
+     with Animiru's for a change from before Anikku's `78bd0fe6d3` (2025-04-19).
+   - Nothing found: search once more without `-- <path>`, for a part that has no manga or anime word in it (a constant,
+     a string, a library call), before you write "not found".
    - For removals, check that the removed code is gone from `master`.
 4. Decide:
    - **O**: the change is in `master` (cherry-picked, squashed into another commit, or re-implemented).
@@ -217,15 +226,21 @@ picks them.
 
 1. `python3 $P update --no-fetch` (with the same `--target` as before, if any) to make sure the file still parses
    and to refresh the summary. This also applies the script's revert-chain flags.
-2. Report to the user how many rows you reviewed, how many became O / stayed ? / empty / X, and any rows
+2. If the review turned up a rename that `NAMING.md` lacks, or an entry that is wrong, fix it there (its section 10)
+   and say so in the report.
+3. Report to the user how many rows you reviewed, how many became O / stayed ? / empty / X, and any rows
    that need a human decision (big reworks, likely X candidates, partial copies waiting for Komikku).
-3. Do not commit unless asked. If asked, follow the git rules in `AGENTS.md` (feature branch, never `master`).
+4. Do not commit unless asked. If asked, follow the git rules in `AGENTS.md` (feature branch, never `master`).
 
 ## Large batches
 
 For more than ~20 rows, split them into batches (e.g. by `--repo` and `--limit`) and give each batch
 to a subagent, which only *reports* `hash → verdict + one-line evidence`. The main agent then runs all
 `mark` commands, so only one process writes the file.
+
+A subagent knows only its prompt, so tell it to follow section 3 of this file and to translate every path and name with
+`.claude/skills/cherry-pick/NAMING.md` before it answers "not found". It also reports renames the map lacks and entries
+that are wrong; only the main agent edits the map (section 6).
 
 ## Changing the rules
 

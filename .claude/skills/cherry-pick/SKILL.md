@@ -138,18 +138,25 @@ with `AI checked`, which is reserved for review verdicts. A commit with no row g
     `animiru/animiru-new-main` with the same hash (`git branch -r --contains <hash>`). Treat it like an Animiru commit.
     Aniyomi's code keeps `domain/entries/anime` and `domain/entries/manga` apart, so its paths rarely match Anikku's
     (Naming, below) and most Aniyomi picks are ported by hand.
-- **Naming.** Anikku's app and domain code uses Manga/Chapter, as Mihon and Komikku do, since `78bd0fe6d3` (Refactor
-  back to Manga/Chapter): `Anime` and `Episode` are only typealiases (`tachiyomi.domain.anime.model.Anime`,
-  `tachiyomi.domain.episode.model.Episode`). The extension API keeps its anime names (`source-api`,
-  `eu.kanade.tachiyomi.animesource`: `SAnime`, `SEpisode`, `AnimeSource`). So:
-  - Komikku's paths and names apply as they are.
-  - Animiru's paths mostly match, but where Animiru has an `anime` file or class and Anikku has the `manga` one, the
-    change goes into Anikku's file, keeping Anikku's names: `1f7fcd1a4b` (Add season support for (enhanced)
-    trackers) took Animiru's changes to `ui/anime/AnimeScreen.kt`, `ui/anime/AnimeScreenModel.kt` and
-    `ui/anime/track/TrackInfoDialog.kt` into `ui/manga/MangaScreen.kt`, `ui/manga/MangaScreenModel.kt` and
-    `ui/manga/track/TrackInfoDialog.kt`. Check each path with `git ls-tree HEAD -- <path>` and each name with
-    `git grep -n '<name>' HEAD`.
-  - Never rename Anikku's own code to match upstream, or upstream's names in lines that compile as they are.
+- **Naming.** The same code often has another name here. [`NAMING.md`](NAMING.md) maps upstream files, classes, methods,
+  fields, columns, preference keys and strings to Anikku's. Read its sections 1 and 2 before the first pick, then
+  `grep -n` it for each file and name the commit touches. In short:
+  - App and domain code uses Manga/Chapter, as Mihon and Komikku do, since `78bd0fe6d3` (Refactor back to
+    Manga/Chapter): `Anime` and `Episode` are only typealiases there. Komikku's paths and names apply as they are, and
+    an Animiru change to an `anime` file goes into Anikku's `manga` one, keeping Anikku's names: `1f7fcd1a4b` (Add
+    season support for (enhanced) trackers) took Animiru's changes to `ui/anime/AnimeScreen.kt` and
+    `ui/anime/AnimeScreenModel.kt` into `ui/manga/MangaScreen.kt` and `ui/manga/MangaScreenModel.kt`.
+  - The source API, SQLDelight, the tracker DTOs and statuses, the player, the downloader, the backup fields and many
+    constants use anime names, so there it is **Komikku's** names that change.
+  - A path that exists here can be a file with only a typealias, such as `source/Source.kt` or
+    `domain/anime/model/Anime.kt`. The change goes into the real file (`NAMING.md` section 1).
+  - Preference keys, strings and some constants (status numbers, the extension metadata keys, the database file name)
+    compile with upstream's value and then reset a setting, show manga wording, store a wrong status or load no
+    extension (`NAMING.md` sections 7 to 9).
+  - Check each path with `git ls-tree HEAD -- <path>` and each name with `git grep -n '<name>' HEAD`: the map is an
+    index, not proof.
+  - Never rename Anikku's own code to match upstream. Leave upstream's names in lines that compile as they are, except
+    for the preference keys, strings and values above.
 - Sort the touched files:
   - **Present here:** adapt them (step 3).
   - **Present here under another name** (Naming, above): port the change into Anikku's file (step 3).
@@ -218,7 +225,8 @@ with `AI checked`, which is reserved for review verdicts. A commit with no row g
     this one; check which of them Anikku has.
   - **What it uses or adds:** for every class, function, key, preference, string, resource or dependency the commit
     uses but doesn't define itself, find what defines it upstream at that commit (`git grep -n '<name>' <hash>`). Then
-    check that the same thing exists here (`git grep -n '<name>' HEAD`), under its Anikku name where Naming applies.
+    check that the same thing exists here (`git grep -n '<name>' HEAD`), under its Anikku name where Naming applies
+    (`NAMING.md`). Don't call it missing before you have looked for that name.
     What the commit adds itself is no prerequisite; only check that Anikku doesn't already have something different
     by that name.
   - **Don't rely on a prerequisite's status.** The log's partial-pick check compares file names, not contents, and
@@ -272,8 +280,9 @@ trusting this list:
   misread. Check theirs with
   `git grep -n '@ProtoNumber' animiru/animiru-new-main -- app/src/main/java/eu/kanade/tachiyomi/data/backup/models/`
   (and `aniyomi/main`, at the same path).
-- **Preferences.** A renamed or removed preference key loses the user's setting unless a migration moves it. A
-  migration picked from upstream needs an Anikku `versionCode` (step 3).
+- **Preferences.** A renamed or removed preference key loses the user's setting unless a migration moves it. Upstream's
+  key for a setting Anikku has is often a different one (`NAMING.md` section 7): keep Anikku's. A migration picked from
+  upstream needs an Anikku `versionCode` (step 3), and Anikku's keys.
 - **Source IDs.** Changing the ID of an in-app source (merged `MERGED_SOURCE_ID`, `6969`; local, `0`) or how
   extension source IDs are computed disconnects users' libraries.
 - **Anikku features.** A change that removes or overrides behavior Anikku added (`// ANK` code, Anikku settings) or
@@ -342,8 +351,11 @@ found that is ours. Change only what this list covers:
   file. If git didn't follow it (a modify/delete conflict on upstream's path), apply that file's hunks to Anikku's
   path: `git diff --no-color --no-ext-diff <hash>~1 <hash> -- <upstream-path> | sed 's#<upstream-path>#<anikku-path>#g'
   | git apply -3`, then `git rm` upstream's path. Rename only the names that differ here (`Anime` → `Manga` where
-  Anikku has no such alias, `AnimeScreenModel` → `MangaScreenModel`), and only in the lines the pick brings; they are
-  routine adaptations and need no markers when they only rename. Check every name with `git grep`.
+  Anikku has no such alias, `AnimeScreenModel` → `MangaScreenModel`; for Komikku, `chaptersQueries` →
+  `episodesQueries`, `getChapterList` → `getEpisodeList`), and only in the lines the pick brings; they are routine
+  adaptations and need no markers when they only rename. Take the names from `NAMING.md` and check each with
+  `git grep`. A rename the map lacks, or an entry that is wrong, goes into `NAMING.md` (its section 10), outside the
+  pick: leave that edit uncommitted until the pick is committed, then treat it as a step 7 fix for a separate commit.
 - **SQLDelight:** write an upstream migration as the next file here
   (`ls data/src/main/sqldelight/tachiyomi/migrations | sort -n | tail -1`, plus one), adapted to Anikku's schema.
   Update the `.sq` files and `*RepositoryImpl` mappers the commit touches (AGENTS.md "Architecture", Database), and run
@@ -582,7 +594,8 @@ Animiru's copy of a Komikku commit, and a Komikku commit can fix an Aniyomi chan
   archived, so it only matters for an Aniyomi commit.
 - **Candidates:**
   `git log --reverse --format='%h %ad %s' --date=short <range> -- <files it touched, including new ones>` (with
-  Anikku's Manga/Chapter paths mapped back to upstream's, step 1).
+  Anikku's paths mapped back to that upstream's, `NAMING.md`; for Animiru, also the older path when it renamed the file
+  since).
 - **References:** commits that mention it, found with `git log <range>` and `-E --grep='#<N>([^0-9]|$)'` (a bare
   `--grep='#309'` also matches `#3090`; for a Komikku copy of a mihon commit, grep `mihonapp/mihon#<N>` too),
   `--grep=<short-hash>` or `--grep='This reverts commit <full-hash>'` (for a commit with copies, grep for each hash,
@@ -630,13 +643,13 @@ fixes stay **uncommitted**: never amend them into the pick or commit them yourse
    - **Ask for more than correctness:** step 2's Anikku risks, step 3's adaptation rules, step 4's message rules, and
      bugs in the picked change as it runs in Anikku (a manga-app change from Komikku running on anime entries, an
      Animiru change meeting Komikku code). It already checks AGENTS.md rules such as ANK markers and
-     strings.
+     strings; tell it that a line which only takes Anikku's names needs no marker (step 3, Naming).
    - Its findings feed the sorting below, which decides: a confirmed bug can be one a later upstream commit fixes, and
      a cleanup it suggests in upstream's own lines is not worth fixing.
 2. **Add your own findings:** the bugs found while reading, resolving and verifying, including ones the adaptation
    could bring in, such as a migration that skips an Anikku table, a missing anime case in a `when`, a name left in
-   Animiru's form, or a string still naming Komikku or Animiru. Each finding needs a concrete failure scenario and its
-   evidence (test output, file and line).
+   upstream's form (`NAMING.md`), or a string still naming Komikku or Animiru. Each finding needs a concrete failure
+   scenario and its evidence (test output, file and line).
 3. **Sort each finding:**
    - **Worth fixing:** a wrong or missing adaptation (step 3), something that breaks Anikku (step 2), a bug the pick
      brings that no later upstream commit fixes (step 6), a step 5 check that fails on a pick the user chose to keep.
@@ -670,11 +683,12 @@ fixes stay **uncommitted**: never amend them into the pick or commit them yourse
 5. **Repeat** 1-4 until a round finds nothing worth fixing. A finding already judged not worth fixing doesn't count
    again. If round 5 still finds new things, stop and report what is open.
 6. **Several picks:** keep each pick's fixes apart, and within them split by the recommendation below, not by where the
-   fix is. Before the next pick, save them as two patches: `<scratchpad>/review-fixes-<short-hash>-fold.patch` for the
-   fixes recommended to fold, and `<scratchpad>/review-fixes-<short-hash>-separate.patch` for all the others (an Anikku
-   fix on the pick's lines that goes beyond upstream's change, every fix outside them, and the `ISSUES.md` entries
-   added). `git add -N` any new file first, then `git diff HEAD -- <files>` for each, splitting a file's hunks between
-   the two when it has both. Then stash them:
+   fix is. Before the next pick, save them as patches: `<scratchpad>/review-fixes-<short-hash>-fold.patch` for the
+   fixes recommended to fold, `<scratchpad>/review-fixes-<short-hash>-naming.patch` for a change to `NAMING.md`, and
+   `<scratchpad>/review-fixes-<short-hash>-separate.patch` for all the others (an Anikku fix on the pick's lines that
+   goes beyond upstream's change, every fix outside them, and the `ISSUES.md` entries added). `git add -N` any new file
+   first, then `git diff HEAD -- <files>` for each, splitting a file's hunks between two patches when it has both
+   kinds. Then stash them:
    `git stash push -u -m "review fixes for <short-hash>" -- <the fixed files>`, noting each stash's commit
    (`git rev-parse refs/stash`). The next pick then starts from a clean tree (step 0). After the last pick's review, pop
    these stashes oldest first, each by its commit as in step 0 (step 0's own `unrelated to …` stash comes back last,
@@ -710,14 +724,15 @@ Then carry out the user's answer to the Report's question:
     out `<branch>` again. Each fold rewrites the later picks, so find the next one's new hash by its subject. Git
     before 2.44 has no `--autosquash` without `-i`, and `-i` needs an editor. Keep the tree clean between folds:
     `git switch` and `git rebase` refuse or misplace uncommitted changes. Only after the last fold, apply the
-    `-separate` patches (`git apply -3`), for the separate commit (below) or to stay uncommitted for "fold and leave
-    the rest". Drop the stash only once every fold is done and checked.
+    `-separate` and `-naming` patches (`git apply -3`), for their commits (below) or to stay uncommitted for "fold and
+    leave the rest". Drop the stash only once every fold is done and checked, and every patch is back.
 - **Separate commit:** one commit after the picks, with an Anikku subject (`fix(<area>): …`) and a body line naming
   the pick it relates to: `Follow-up to <hash> (<subject>).` for fixes to the pick, and
   `Found while reviewing the pick of <hash> (<subject>).` for fixes outside its lines, which the pick didn't cause.
   With several picks, it takes the `-separate` patches, plus the `-fold` ones the user chose not to fold. It has no
   `(cherry picked from commit …)` line, because the log would count it as part of the pick, and no `Co-Authored-By`
-  trailer.
+  trailer. Changes to `NAMING.md` are not part of it: they get one commit of their own after it (`chore(skills): …`),
+  from the `-naming` patches when there are several picks.
 - **Both:** split the changes by file, or by hunk with `git apply --cached <partial patch>` (`git add -p` is
   interactive), then fold one part and commit the other.
 - **Nothing:** leave the fixes uncommitted.
@@ -787,7 +802,7 @@ Name every commit as `<hash>` (<subject>). For each picked commit, report:
 - any Notes plan from step 0 that you carried out;
 - the new hash and subject, whether it is signed, and whether it carries the user's co-author trailer and why;
 - every line that differs from upstream's patch and why (`git range-diff <hash>~1..<hash> <new>~1..<new>` shows them),
-  ANK blocks and Manga/Chapter renames included;
+  ANK blocks and renames (`NAMING.md`) included, plus any change made to `NAMING.md`;
 - each conflict (or clean merge) in Anikku's own code, or another upstream's, from step 3: the commit that added it,
   what it does, and whether it was kept as is, adapted or dropped, with the reason (and, for a drop, that the user
   agreed);
