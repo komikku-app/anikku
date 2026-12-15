@@ -434,7 +434,7 @@ internal fun List<InetAddress>.orderLikeOkHttp(okHttpAddress: InetAddress?): Lis
     if (okHttpAddress == null) return interleaved
     val isOkHttpIpv6 = okHttpAddress is Inet6Address
     return interleaved.sortedWith(
-        compareBy({ (it is Inet6Address) != isOkHttpIpv6 }, { it != okHttpAddress }),
+        compareBy({ it is Inet6Address != isOkHttpIpv6 }, { it != okHttpAddress }),
     )
 }
 // ANK <--
