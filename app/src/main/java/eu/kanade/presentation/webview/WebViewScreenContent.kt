@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.network.WebViewProxy
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
@@ -95,6 +97,15 @@ fun WebViewScreenContent(
 
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
+
+    // ANK -->
+    // A Cloudflare clearance only works from the address it was earned from, so the WebView has to use OkHttp's
+    var isProxyReady by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) {
+        val proxy = WebViewProxy.acquire { isProxyReady = true }
+        onDispose { proxy.close() }
+    }
+    // ANK <--
 
     val webClient = remember {
         object : AccompanistWebViewClient() {
@@ -283,6 +294,11 @@ fun WebViewScreenContent(
             }
         },
     ) { contentPadding ->
+        // ANK -->
+        // The first page has to load through the proxy too
+        if (!isProxyReady) return@Scaffold
+        // ANK <--
+
         // We need to key the WebView composable to the window object since simply updating the WebView composable will
         // not cause it to re-invoke the WebView factory and render the new current window's WebView. This lets us
         // completely reset the WebView composable when the current window switches.
