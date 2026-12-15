@@ -45,6 +45,10 @@ dependencies {
 
     api(libs.preferencektx)
 
+    // ANK -->
+    implementation(androidx.webkit)
+    // ANK <--
+
     implementation(libs.jsoup)
 
     // Sort

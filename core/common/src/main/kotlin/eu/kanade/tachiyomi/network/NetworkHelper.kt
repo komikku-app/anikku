@@ -58,6 +58,10 @@ import kotlin.random.Random
             .addNetworkInterceptor(IgnoreGzipInterceptor())
             .addNetworkInterceptor(BrotliInterceptor)
 
+        // ANK -->
+        builder.addNetworkInterceptor(WebViewProxy.okHttpAddressRecorder)
+        // ANK <--
+
         if (isDebugBuild) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS

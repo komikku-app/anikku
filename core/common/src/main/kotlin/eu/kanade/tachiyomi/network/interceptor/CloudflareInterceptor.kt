@@ -8,6 +8,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.network.AndroidCookieJar
+import eu.kanade.tachiyomi.network.WebViewProxy
 import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.toast
 import okhttp3.Cookie
@@ -52,10 +53,36 @@ class CloudflareInterceptor(
     ): Response {
         try {
             response.close()
+            // ANK -->
+            // Another request may have solved the challenge since this one was sent: try its clearance, as removing
+            // it would fail that request's retry. Solve again only if it doesn't work either.
+            val sentRequest = response.networkResponse?.request
+            if (sentRequest != null) {
+                val sentClearance = sentRequest.header("Cookie").orEmpty()
+                    .split(";")
+                    .map { it.trim() }
+                    .firstOrNull { it.startsWith("cf_clearance=") }
+                    ?.substringAfter("=")
+                val clearance = cookieManager.get(request.url).firstOrNull { it.name == "cf_clearance" }?.value
+                if (clearance != null && clearance != sentClearance) {
+                    val retried = chain.proceed(request)
+                    if (!shouldIntercept(retried)) return retried
+                    retried.close()
+                }
+            }
+            // ANK <--
             cookieManager.remove(request.url, COOKIE_NAMES, 0)
             val oldCookie = cookieManager.get(request.url)
                 .firstOrNull { it.name == "cf_clearance" }
-            resolveWithWebView(request, oldCookie)
+            // ANK -->
+            // The clearance only works from the address it was earned from, so the WebView has to use OkHttp's.
+            // Released after the WebView, which is destroyed on the main thread too.
+            WebViewProxy.acquireBlocking().use {
+                // ANK <--
+                resolveWithWebView(request, oldCookie)
+                // ANK -->
+            }
+            // ANK <--
 
             return chain.proceed(request)
         }

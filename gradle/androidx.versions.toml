@@ -23,6 +23,10 @@ lifecycle-runtimektx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", ve
 
 workmanager = "androidx.work:work-runtime:2.11.2"
 
+# ANK -->
+webkit = "androidx.webkit:webkit:1.16.0"
+# ANK <--
+
 paging-runtime = { module = "androidx.paging:paging-runtime", version.ref = "paging_version" }
 paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging_version" }
 
