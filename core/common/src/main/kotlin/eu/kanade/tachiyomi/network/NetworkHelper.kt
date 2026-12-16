@@ -66,6 +66,10 @@ import kotlin.random.Random
         if (isDebugBuild) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                // ANK -->
+                // Carries the Discord and tracker login tokens
+                redactHeader("Authorization")
+                // ANK <--
             }
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }
