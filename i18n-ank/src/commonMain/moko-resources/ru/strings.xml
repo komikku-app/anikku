@@ -246,4 +246,5 @@
     <string name="migrationConfigScreen.prioritizeByChaptersTitle.Episodes">Сопоставлять по номеру эпизода</string>
     <string name="ext_torrent_short">Торрент</string>
     <string name="ext_info_type">Тип</string>
+    <string name="torrentserver_not_responding">Торрент сервер не отвечает</string>
 </resources>
