@@ -67,8 +67,9 @@ import kotlin.random.Random
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
                 // ANK -->
-                // Carries the Discord and tracker login tokens
+                // These carry the Discord and tracker login tokens, Bangumi and Jellyfin send theirs in the URL
                 redactHeader("Authorization")
+                redactQueryParams("access_token", "api_key")
                 // ANK <--
             }
             builder.addNetworkInterceptor(httpLoggingInterceptor)
