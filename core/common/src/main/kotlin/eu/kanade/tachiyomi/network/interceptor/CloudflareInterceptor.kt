@@ -37,6 +37,9 @@ class CloudflareInterceptor(
     private val context: Context,
     private val cookieManager: AndroidCookieJar,
     defaultUserAgentProvider: () -> String,
+    // ANK -->
+    private val androidUserAgentProvider: () -> String,
+    // ANK <--
 ) : WebViewInterceptor(context, defaultUserAgentProvider) {
 
     private val executor = ContextCompat.getMainExecutor(context)
@@ -54,6 +57,10 @@ class CloudflareInterceptor(
     // Which of a host's attempts was the last for each site it redirects to, as one for another site says nothing about
     // this one's challenge. The same host if it didn't redirect.
     private val lastAttempts = ConcurrentHashMap<Pair<String, String>, Int>()
+
+    // Hosts whose challenge refused the source's user agent but passed with an Android one, which their next challenge is
+    // solved with right away
+    private val androidUserAgentHosts: MutableSet<String> = ConcurrentHashMap.newKeySet()
     // ANK <--
 
     private val listenerScript = """
@@ -87,7 +94,7 @@ class CloudflareInterceptor(
         // this one held the read lock. Reading the clearance before sending also notices one earned meanwhile outside
         // the lock, by the WebView screen or a request to another subdomain.
         val (clearanceBefore, attempt) = lock.read { clearance(request.url) to solveAttempts[host] }
-        val response = chain.proceed(request)
+        val response = chain.send(request)
         if (!shouldIntercept(response)) return response
         // The site may have redirected the request and challenged it there. That is where it has to be solved, and where
         // the clearance is stored: one for https isn't even visible from http.
@@ -125,7 +132,7 @@ class CloudflareInterceptor(
                 if (!prepareWebView()) return response
                 // KMK -->
                 try {
-                    solve(/* ANK --> */ challenged /* ANK <-- */, response, clearance)
+                    solve(/* ANK --> */ challenged /* ANK <-- */, response, clearance/* ANK --> */, request/* ANK <-- */)
                 } finally {
                     /* ANK --> */ lastAttempts[site] = /* ANK <-- */ solveAttempts.merge(host, 1, Int::plus)!!
                 }
@@ -136,16 +143,25 @@ class CloudflareInterceptor(
         // ANK -->
         // Solve the challenge after all if the new clearance doesn't work either
         if (isClearedMeanwhile && !isRetry) return intercept(chain, isRetry = true)
+        return chain.send(request)
         // ANK <--
-        return chain.proceed(request)
     }
 
     override fun intercept(chain: Interceptor.Chain, request: Request, response: Response): Response {
         // ANK -->
-        solve(response.request, response, clearance(response.request.url))
+        solve(response.request, response, clearance(response.request.url), request)
+        return chain.send(request)
         // ANK <--
-        return chain.proceed(request)
     }
+
+    // ANK -->
+    /** Sends the [request], and again with an Android user agent if the clearance may only work with that one. */
+    private fun Interceptor.Chain.send(request: Request): Response = proceed(request) { response ->
+        val mayNeedAndroid = shouldIntercept(response) &&
+            mayNeedAndroidUserAgent(request.header("User-Agent"), clearance(response.request.url))
+        if (mayNeedAndroid) androidUserAgentProvider() else null
+    }
+    // ANK <--
 
     private fun clearance(url: HttpUrl): String? {
         return cookieManager.get(url).firstOrNull { it.name == "cf_clearance" }?.value
@@ -167,7 +183,14 @@ class CloudflareInterceptor(
         return !clearance.isNullOrBlank() && clearance != previousClearance
     }
 
-    private fun solve(request: Request, response: Response, clearance: String?) {
+    private fun solve(
+        request: Request,
+        response: Response,
+        clearance: String?,
+        // ANK -->
+        sourceRequest: Request,
+        // ANK <--
+    ) {
         try {
             response.close()
             cookieManager.remove(request.url, COOKIE_NAMES, 0)
@@ -175,9 +198,28 @@ class CloudflareInterceptor(
             // The clearance only works from the address it was earned from, so the WebView has to use OkHttp's.
             // Released after the WebView, which is destroyed on the main thread too.
             WebViewProxy.acquireBlocking().use {
-                // ANK <--
-                resolveWithWebView(request, clearance)
-                // ANK -->
+                val host = sourceRequest.url.host
+                val userAgents = challengeUserAgents(
+                    source = sourceRequest.header("User-Agent"),
+                    sent = request.header("User-Agent"),
+                    android = androidUserAgentProvider(),
+                    isSourceRefused = host in androidUserAgentHosts,
+                )
+                val hasFallback = userAgents.size > 1
+                try {
+                    // ANK <--
+                    resolveWithWebView(
+                        request/* ANK --> */.withUserAgent(userAgents.first())/* ANK <-- */,
+                        clearance,
+                        /* ANK --> */ hasFallback, /* ANK <-- */
+                    )
+                    // ANK -->
+                } catch (e: CloudflareBypassException) {
+                    androidUserAgentHosts.remove(host)
+                    if (!e.isRejected || !hasFallback) throw e
+                    resolveWithWebView(request.withUserAgent(userAgents.last()), clearance, hasFallback = false)
+                    androidUserAgentHosts.add(host)
+                }
             }
             // ANK <--
         }
@@ -190,7 +232,14 @@ class CloudflareInterceptor(
         }
     }
 
-    private fun resolveWithWebView(originalRequest: Request, originalClearance: String?) {
+    private fun resolveWithWebView(
+        originalRequest: Request,
+        originalClearance: String?,
+        // ANK -->
+        // Whether a rejected challenge is solved once more with another user agent
+        hasFallback: Boolean,
+        // ANK <--
+    ) {
         // We need to lock this thread until the WebView finds the challenge solution url, because
         // OkHttp doesn't support asynchronous interceptors.
         val latch = CountDownLatch(1)
@@ -202,7 +251,9 @@ class CloudflareInterceptor(
         var challengeFound = false
         var cloudflareBypassed = false
         var challengeFailed = false
-        var isWebViewOutdated = false
+        // ANK -->
+        var isInteractive = false
+        // ANK <--
         var isRenderProcessGone = false
 
         val origRequestUrl = originalRequest.url.toString()
@@ -222,7 +273,12 @@ class CloudflareInterceptor(
             fun onChallengeEvent(event: String) {
                 when (event) {
                     // The challenge cannot be solved non-interactively, abort.
-                    "interactiveBegin" -> latch.countDown()
+                    "interactiveBegin" -> {
+                        // ANK -->
+                        isInteractive = true
+                        // ANK <--
+                        latch.countDown()
+                    }
                     "fail" -> {
                         challengeFailed = true
                         latch.countDown()
@@ -312,9 +368,19 @@ class CloudflareInterceptor(
         latch.awaitFor30Seconds()
 
         executor.execute {
+            // ANK -->
+            // A toast can only be shown from here: it throws on the request's own thread, which has no looper
+            val isRetried = hasFallback && (isInteractive || challengeFailed)
+            // ANK <--
             // Only destroy can be called on a WebView whose renderer is gone
-            if (!cloudflareBypassed && !isRenderProcessGone) {
-                isWebViewOutdated = webview?.isOutdated() == true
+            if (
+                !cloudflareBypassed && !isRenderProcessGone &&
+                /* ANK --> */ !isRetried && webview?.isOutdated() == true /* ANK <-- */
+            ) {
+                // ANK -->
+                // Prompt user to update WebView if it seems too outdated
+                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
+                // ANK <--
             }
 
             webview?.run {
@@ -343,12 +409,7 @@ class CloudflareInterceptor(
             // ANK <--
             // A clearance from a failed challenge would only be rejected again
             cookieManager.remove(originalRequest.url, COOKIE_NAMES, 0)
-            // Prompt user to update WebView if it seems too outdated
-            if (isWebViewOutdated) {
-                context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
-            }
-
-            throw CloudflareBypassException()
+            throw CloudflareBypassException(/* ANK --> */ isRejected = isInteractive || challengeFailed /* ANK <-- */)
         }
     }
 }
@@ -361,4 +422,74 @@ private fun HttpUrl.origin(): String {
 private val SERVER_CHECK = arrayOf("cloudflare-nginx", "cloudflare")
 private val COOKIE_NAMES = listOf("cf_clearance")
 
-private class CloudflareBypassException : Exception()
+private class CloudflareBypassException(
+    // ANK -->
+    /** Whether Cloudflare refused to let the WebView pass on its own, rather than the solve running out of time. */
+    val isRejected: Boolean,
+    // ANK <--
+) : Exception()
+
+// ANK -->
+/** Whether [userAgent] is of the browser that the WebView really is. */
+internal fun isAndroidChrome(userAgent: String?): Boolean {
+    return userAgent != null && "Android" in userAgent && "Chrome/" in userAgent
+}
+
+/**
+ * Whether a request that was challenged with the [source]'s user agent may pass with an Android one: there is a
+ * [clearance], which only works with the user agent that earned it. Whether there is one says more than what the
+ * interceptor remembers, as a clearance covers the site's other subdomains too and outlives the app.
+ */
+internal fun mayNeedAndroidUserAgent(source: String?, clearance: String?): Boolean {
+    return !isAndroidChrome(source) && !clearance.isNullOrBlank()
+}
+
+/**
+ * Returns the user agents to solve a challenge with, in order.
+ *
+ * Cloudflare sees that the WebView isn't the browser that a desktop, iPhone or Firefox user agent claims, and asks the
+ * user to prove they are human. The challenge is then solved as the Android Chrome the WebView is instead. The
+ * source's own still goes first unless it [isSourceRefused], as the site may answer an Android one with another page.
+ *
+ * @param source the user agent of the source's request.
+ * @param sent the one the challenged request was sent with. If it's neither of the others, an interceptor the source
+ * added set it after this one ran, and would do so again: a clearance earned with another one wouldn't work.
+ */
+internal fun challengeUserAgents(
+    source: String?,
+    sent: String?,
+    android: String,
+    isSourceRefused: Boolean,
+): List<String?> = when {
+    isAndroidChrome(source) || (sent != source && sent != android) -> listOf(sent)
+    isSourceRefused -> listOf(android)
+    else -> listOf(source, android)
+}
+
+/**
+ * Sends the [request], and again with the user agent that [fallbackUserAgent] returns for its response, if any. The
+ * request's own user agent goes first because the site may not challenge every page, and may answer another user agent
+ * with a page the source can't read. It is also the one a clearance earned in the WebView screen works with.
+ */
+internal fun Interceptor.Chain.proceed(
+    request: Request,
+    fallbackUserAgent: (Response) -> String?,
+): Response {
+    val response = proceed(request)
+    val userAgent = fallbackUserAgent(response) ?: return response
+    // An interceptor the source added runs after this one and replaced the user agent. It would do so again.
+    if (response.request.header("User-Agent") != request.header("User-Agent")) return response
+    response.close()
+    return proceed(request.withUserAgent(userAgent))
+}
+
+/** Replaces the user agent, along with the client hints a source set to match its own. */
+internal fun Request.withUserAgent(userAgent: String?): Request {
+    if (userAgent == null || userAgent == header("User-Agent")) return this
+    val builder = newBuilder().header("User-Agent", userAgent)
+    headers.names()
+        .filter { it.startsWith("Sec-CH-UA", ignoreCase = true) }
+        .forEach(builder::removeHeader)
+    return builder.build()
+}
+// ANK <--
