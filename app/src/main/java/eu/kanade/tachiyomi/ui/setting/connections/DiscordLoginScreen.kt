@@ -206,13 +206,17 @@ class DiscordLoginScreen : Screen() {
                     if (message != JS_TOKEN_NULL &&
                         message != JS_TOKEN_ERROR &&
                         // ANK -->
+                        isDiscordToken(message, url) &&
                         isTokenHandedOver.compareAndSet(false, true)
                         // ANK <--
                     ) {
                         login(message, context)
                         scope.launch(Dispatchers.Main) {
                             view.loadUrl("about:blank")
-                            navigator.pop()
+                            // ANK -->
+                            // Popping after the user went back would close the screen behind
+                            if (navigator.lastItem == this@DiscordLoginScreen) navigator.pop()
+                            // ANK <--
                         }
                     }
                     result.confirm()
@@ -291,13 +295,17 @@ class DiscordLoginScreen : Screen() {
                                 if (token != JS_TOKEN_NULL &&
                                     token != JS_TOKEN_ERROR &&
                                     // ANK -->
+                                    isDiscordToken(token, currentUrl) &&
                                     isTokenHandedOver.compareAndSet(false, true)
                                     // ANK <--
                                 ) {
                                     login(token, context)
                                     scope.launch(Dispatchers.Main) {
                                         webView.loadUrl("about:blank")
-                                        navigator.pop()
+                                        // ANK -->
+                                        // Popping after the user went back would close the screen behind
+                                        if (navigator.lastItem == this@DiscordLoginScreen) navigator.pop()
+                                        // ANK <--
                                     }
                                 }
                             }
@@ -310,6 +318,13 @@ class DiscordLoginScreen : Screen() {
             )
         }
     }
+
+    // ANK -->
+    /** Links can lead this WebView to other sites, and their alerts and scripts reach the same callbacks. */
+    private fun isDiscordToken(token: String, pageUrl: String): Boolean {
+        return token.isNotBlank() && pageUrl.startsWith("$DISCORD_DOMAIN/")
+    }
+    // ANK <--
 
     private fun login(token: String, context: Context) {
         val connectionsManager: ConnectionsManager by lazy { Injekt.get() }
@@ -326,9 +341,6 @@ class DiscordLoginScreen : Screen() {
                         .addHeader("Authorization", token)
                         .build(),
                 ).execute().use { response ->
-                    // ANK -->
-                    if (!response.isSuccessful) throw HttpException(response.code)
-                    // ANK <--
                     if (response.isSuccessful) {
                         val body = response.body.string()
                         val account = json.decodeFromString<DiscordAccount>(body)
@@ -345,6 +357,10 @@ class DiscordLoginScreen : Screen() {
                             "Discord",
                             "Logged In",
                         )
+                    } else {
+                        // ANK -->
+                        throw HttpException(response.code)
+                        // ANK <--
                     }
                 }
                 // Show toast on main thread
