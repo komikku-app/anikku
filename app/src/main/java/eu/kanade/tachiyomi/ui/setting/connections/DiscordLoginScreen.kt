@@ -299,6 +299,10 @@ class DiscordLoginScreen : Screen() {
                                 isActive = true,
                             )
                         connectionsManager.discord.addAccount(account)
+                        // ANK -->
+                        // The new account is now the active one, don't leave Rich Presence on the previous one
+                        connectionsManager.discord.restartRichPresence(context)
+                        // ANK <--
 
                         // Move preference writes into background coroutine
                         connectionsPreferences.connectionsToken(connectionsManager.discord).set(token)
