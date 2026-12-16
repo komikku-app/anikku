@@ -47,6 +47,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.connections.discord.DiscordAccount
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
@@ -66,6 +67,7 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val DISCORD_DOMAIN = "https://discord.com"
 private const val DISCORD_LOGIN_URL = "$DISCORD_DOMAIN/login"
@@ -187,6 +189,12 @@ class DiscordLoginScreen : Screen() {
             }
         }
 
+        // ANK -->
+        // Every page load can hand the token over, and the JavaScript bridge does it on WebView's own thread.
+        // Only the first one may log in and close the screen.
+        val isTokenHandedOver = remember { AtomicBoolean(false) }
+        // ANK <--
+
         val webChromeClient = remember {
             object : AccompanistWebChromeClient() {
                 override fun onJsAlert(
@@ -195,7 +203,12 @@ class DiscordLoginScreen : Screen() {
                     message: String,
                     result: JsResult,
                 ): Boolean {
-                    if (message != JS_TOKEN_NULL && message != JS_TOKEN_ERROR) {
+                    if (message != JS_TOKEN_NULL &&
+                        message != JS_TOKEN_ERROR &&
+                        // ANK -->
+                        isTokenHandedOver.compareAndSet(false, true)
+                        // ANK <--
+                    ) {
                         login(message, context)
                         scope.launch(Dispatchers.Main) {
                             view.loadUrl("about:blank")
@@ -275,7 +288,12 @@ class DiscordLoginScreen : Screen() {
                             @Suppress("unused")
                             @JavascriptInterface
                             fun onRetrieveToken(token: String) {
-                                if (token != JS_TOKEN_NULL && token != JS_TOKEN_ERROR) {
+                                if (token != JS_TOKEN_NULL &&
+                                    token != JS_TOKEN_ERROR &&
+                                    // ANK -->
+                                    isTokenHandedOver.compareAndSet(false, true)
+                                    // ANK <--
+                                ) {
                                     login(token, context)
                                     scope.launch(Dispatchers.Main) {
                                         webView.loadUrl("about:blank")
@@ -308,6 +326,9 @@ class DiscordLoginScreen : Screen() {
                         .addHeader("Authorization", token)
                         .build(),
                 ).execute().use { response ->
+                    // ANK -->
+                    if (!response.isSuccessful) throw HttpException(response.code)
+                    // ANK <--
                     if (response.isSuccessful) {
                         val body = response.body.string()
                         val account = json.decodeFromString<DiscordAccount>(body)
