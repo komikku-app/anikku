@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import androidx.compose.ui.util.fastAny
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
@@ -184,7 +186,14 @@ class DiscordRPCService : Service() {
                     connectionsPreferences.enableDiscordRPC().set(false)
                 } else if (rpc == null) {
                     since = System.currentTimeMillis()
-                    context.startForegroundService(Intent(context, DiscordRPCService::class.java))
+                    // ANK -->
+                    try {
+                        context.startForegroundService(Intent(context, DiscordRPCService::class.java))
+                    } catch (e: Exception) {
+                        // Android refuses it when the app was left in the meantime
+                        Timber.tag(TAG).e(e, "Failed to start Discord RPC service: ${e.message}")
+                    }
+                    // ANK <--
                 }
             }
         }
@@ -217,6 +226,15 @@ class DiscordRPCService : Service() {
         fun restart(context: Context, connectionsManager: ConnectionsManager = Injekt.get()) {
             val token = connectionsPreferences.connectionsToken(connectionsManager.discord).get()
             if (connectionsPreferences.enableDiscordRPC().get() && token.isNotBlank()) {
+                // ANK -->
+                // A login can finish after the app was left. Restarting then would cancel the stop scheduled by App,
+                // so stop right away instead, and the next start uses the new token.
+                if (!ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    handler.removeCallbacksAndMessages(null)
+                    context.stopService(Intent(context, DiscordRPCService::class.java))
+                    return
+                }
+                // ANK <--
                 val restartIntent = Intent(context, DiscordRPCService::class.java).apply {
                     action = ACTION_RESTART
                 }
