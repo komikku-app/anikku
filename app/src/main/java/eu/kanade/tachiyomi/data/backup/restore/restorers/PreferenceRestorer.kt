@@ -11,7 +11,7 @@ import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.LongPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
-import eu.kanade.tachiyomi.data.backup.models.withPrivateDiscordAccounts
+import eu.kanade.tachiyomi.data.backup.models.withPrivateKeys
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateJob
 import eu.kanade.tachiyomi.source.sourcePreferences
@@ -37,7 +37,7 @@ class PreferenceRestorer(
     ) {
         restorePreferences(
             // ANK -->
-            preferences.withPrivateDiscordAccounts(),
+            preferences.withPrivateKeys(),
             // ANK <--
             preferenceStore,
             backupCategories,

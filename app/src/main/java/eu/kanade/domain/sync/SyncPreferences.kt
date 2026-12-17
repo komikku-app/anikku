@@ -11,7 +11,11 @@ class SyncPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
     fun clientHost() = preferenceStore.getString("connection_sync_client_host", "https://sync.tachiyomi.org")
-    fun clientAPIKey() = preferenceStore.getString("connection_sync_client_api_key", "")
+
+    // ANK -->
+    fun clientAPIKey() = preferenceStore.getString(Preference.privateKey(CLIENT_API_KEY), "")
+    // ANK <--
+
     fun lastSyncTimestamp() = preferenceStore.getLong(Preference.appStateKey("last_sync_timestamp"), 0L)
 
     fun lastSyncEtag() = preferenceStore.getString("sync_etag", "")
@@ -22,7 +26,11 @@ class SyncPreferences(
     // KMK -->
     fun webDavUrl() = preferenceStore.getString("connection_webdav_url", "")
     fun webDavUsername() = preferenceStore.getString("connection_webdav_username", "")
-    fun webDavPassword() = preferenceStore.getString("connection_webdav_password", "")
+
+    // ANK -->
+    fun webDavPassword() = preferenceStore.getString(Preference.privateKey(WEBDAV_PASSWORD), "")
+    // ANK <--
+
     fun webDavFolder() = preferenceStore.getString("connection_webdav_folder", "anikku")
     // KMK <--
 
@@ -125,4 +133,23 @@ class SyncPreferences(
         true,
     )
     // KMK <--
+
+    // ANK -->
+    companion object {
+        private const val CLIENT_API_KEY = "connection_sync_client_api_key"
+        private const val WEBDAV_PASSWORD = "connection_webdav_password"
+
+        /**
+         * Keys of [clientAPIKey] and [webDavPassword] before they became private, newest first, with the key that
+         * replaced each of them. Older installs, backups and sync data still have them.
+         */
+        val privateKeysByLegacyKey = mapOf(
+            CLIENT_API_KEY to Preference.privateKey(CLIENT_API_KEY),
+            WEBDAV_PASSWORD to Preference.privateKey(WEBDAV_PASSWORD),
+            // Before SyncPrefKeyMigration
+            "sync_client_api_key" to Preference.privateKey(CLIENT_API_KEY),
+            "webdav_password" to Preference.privateKey(WEBDAV_PASSWORD),
+        )
+    }
+    // ANK <--
 }
