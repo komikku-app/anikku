@@ -92,10 +92,30 @@ class WebViewActivity : BaseActivity() {
     }
 
     // AM (DISCORD) -->
-    override fun onDestroy() {
+    // ANK -->
+    private var leftOnDiscord = false
+
+    override fun onPause() {
+        if (isFinishing) leaveOnDiscord()
+        super.onPause()
+    }
+
+    private fun leaveOnDiscord() {
+        // onDestroy can come long after onPause, when another screen or the player was already opened
+        if (leftOnDiscord) return
+        leftOnDiscord = true
+        // ANK <--
         with(DiscordRPCService) {
             discordScope.launchIO { setScreen(this@WebViewActivity) }
         }
+        // ANK -->
+    }
+    // ANK <--
+
+    override fun onDestroy() {
+        // ANK -->
+        leaveOnDiscord()
+        // ANK <--
         super.onDestroy()
     }
     // <-- AM (DISCORD)

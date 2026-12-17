@@ -440,7 +440,10 @@ class PlayerActivity : BaseActivity() {
         castManager.maintainCastSessionBackground()
 
         // AM (DISCORD) -->
-        updateDiscordRPC(exitingPlayer = true)
+        // ANK -->
+        // Still watching in picture-in-picture, onStop is called when that is closed
+        if (!isInPictureInPictureMode) updateDiscordRPC(exitingPlayer = true)
+        // ANK <--
         // <-- AM (DISCORD)
 
         if (isInPictureInPictureMode) {
@@ -469,6 +472,10 @@ class PlayerActivity : BaseActivity() {
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
         }
+
+        // ANK -->
+        updateDiscordRPC(exitingPlayer = true)
+        // ANK <--
 
         super.onStop()
     }
@@ -808,6 +815,10 @@ class PlayerActivity : BaseActivity() {
             viewModel.isBrightnessSliderShown.update { false }
             viewModel.isVolumeSliderShown.update { false }
             viewModel.sheetShown.update { Sheets.None }
+            // ANK -->
+            // Android can enter picture-in-picture by itself, after onPause already counted as leaving
+            if (leftOnDiscord) updateDiscordRPC(exitingPlayer = false)
+            // ANK <--
             pipReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent == null || intent.action != PIP_INTENTS_FILTER) return
@@ -1514,7 +1525,7 @@ class PlayerActivity : BaseActivity() {
         if (!connectionsPreferences.enableDiscordRPC().get()) return
 
         // ANK -->
-        // onDestroy can come long after onPause, when another screen or a new player was already opened
+        // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
         if (exitingPlayer && leftOnDiscord) return
         leftOnDiscord = exitingPlayer
 
