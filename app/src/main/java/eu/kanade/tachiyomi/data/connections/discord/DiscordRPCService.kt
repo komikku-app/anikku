@@ -223,6 +223,9 @@ class DiscordRPCService : Service() {
             }
         }
 
+        // ANK -->
+        /** Call it on the main thread, so the app can't be opened or left halfway through. */
+        // ANK <--
         fun restart(context: Context, connectionsManager: ConnectionsManager = Injekt.get()) {
             val token = connectionsPreferences.connectionsToken(connectionsManager.discord).get()
             if (connectionsPreferences.enableDiscordRPC().get() && token.isNotBlank()) {
@@ -232,6 +235,10 @@ class DiscordRPCService : Service() {
                 if (!ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     handler.removeCallbacksAndMessages(null)
                     context.stopService(Intent(context, DiscordRPCService::class.java))
+                    // The service is destroyed a moment later. Until then start() would think it's still running
+                    // and not start it again.
+                    rpc?.closeRPC()
+                    rpc = null
                     return
                 }
                 // ANK <--
