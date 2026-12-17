@@ -12,6 +12,7 @@ import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.widget.Toast
 import androidx.compose.ui.util.fastAny
 import androidx.core.content.ContextCompat
 import eu.kanade.domain.connections.service.ConnectionsPreferences
@@ -21,6 +22,7 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.util.system.notificationBuilder
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +33,7 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.model.Category.Companion.UNCATEGORIZED_ID
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.ank.AMR
 import timber.log.Timber
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -61,6 +64,14 @@ class DiscordRPCService : Service() {
         notification(this)
         // KMK <--
 
+        // ANK -->
+        // Turned off while this service was starting, don't connect only to stop right away
+        if (!connectionsPreferences.enableDiscordRPC().get()) {
+            stopSelf()
+            return
+        }
+        // ANK <--
+
         val status = when (connectionsPreferences.discordRPCStatus().get()) {
             -1 -> "dnd"
             0 -> "idle"
@@ -68,7 +79,9 @@ class DiscordRPCService : Service() {
         }
 
         try {
-            rpc = DiscordRPC(token, status)
+            // ANK -->
+            rpc = DiscordRPC(token, status, ::onConnectionRejected)
+            // ANK <--
 
             // KMK -->
             try {
@@ -130,7 +143,9 @@ class DiscordRPCService : Service() {
             }
 
             // Reinitialize RPC
-            rpc = DiscordRPC(token, status)
+            // ANK -->
+            rpc = DiscordRPC(token, status, ::onConnectionRejected)
+            // ANK <--
             discordScope.launchIO {
                 setScreen(this@DiscordRPCService)
             }
@@ -140,6 +155,26 @@ class DiscordRPCService : Service() {
             stopSelf()
         }
     }
+
+    // ANK -->
+    /** Turns Rich Presence off, or it would be refused again every time the app is opened. */
+    private fun onConnectionRejected(rejectedRpc: DiscordRPC, code: Int) {
+        ContextCompat.getMainExecutor(this).execute {
+            // Already stopped, or restarted with another account
+            if (rpc !== rejectedRpc) return@execute
+
+            Timber.tag(TAG).w("Discord refused the connection: $code")
+            connectionsPreferences.enableDiscordRPC().set(false)
+            val message = if (code == DiscordWebSocketImpl.CLOSE_AUTHENTICATION_FAILED) {
+                stringResource(AMR.strings.discord_rpc_login_rejected)
+            } else {
+                stringResource(AMR.strings.discord_rpc_connection_refused, code)
+            }
+            toast(message, Toast.LENGTH_LONG)
+            stopSelf()
+        }
+    }
+    // ANK <--
 
     private fun notification(context: Context) {
         // KMK -->

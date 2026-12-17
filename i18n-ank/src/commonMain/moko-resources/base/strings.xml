@@ -197,6 +197,8 @@
     <!-- Discord section -->
     <string name="discord_download_button_anime">Watch on %s</string>
     <string name="discord_app_description_anime">Anikku - an anime watching app</string>
+    <string name="discord_rpc_login_rejected">Rich Presence turned off. Please log in to Discord again</string>
+    <string name="discord_rpc_connection_refused">Rich Presence turned off. Discord refused the connection (%d)</string>
     <string name="show_episodes_titles_title">Show Episodes Titles</string>
     <string name="show_episodes_titles_subtitle">Show the title of the episode you are watching</string>
     <string name="video">Video</string>
