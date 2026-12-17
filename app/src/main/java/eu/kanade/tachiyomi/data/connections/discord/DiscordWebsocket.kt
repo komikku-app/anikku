@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -207,12 +208,21 @@ open class DiscordWebSocketImpl(
         private var seq: Int? = null
         private var heartbeatInterval: Long? = null
 
-        private fun scheduleHeartbeat(webSocket: WebSocket) {
+        /** Every answer to a heartbeat schedules the next one, which replaces this job. */
+        private fun scheduleHeartbeat(webSocket: WebSocket, now: Boolean = false) {
             val interval = heartbeatInterval!!
             heartbeatJob?.cancel()
             heartbeatJob = launch {
-                delay(interval)
+                if (!now) delay(interval)
                 ifCurrent(webSocket) { webSocket.send("{\"op\":1, \"d\":$seq}") }
+                delay(interval)
+                ifCurrent(webSocket) {
+                    // The answer may have arrived while waiting for the lock
+                    if (isActive) {
+                        Timber.tag(TAG).w("Heartbeat not answered, the connection is dead")
+                        reconnect(webSocket)
+                    }
+                }
             }
         }
 
@@ -240,11 +250,7 @@ open class DiscordWebSocketImpl(
                         connected = true
                         lastPresence?.let { sendPresence(it) }
                     }
-                    OpCode.HEARTBEAT.value -> {
-                        heartbeatJob?.cancel()
-                        webSocket.send("{\"op\":1, \"d\":$seq}")
-                    }
-
+                    OpCode.HEARTBEAT.value -> scheduleHeartbeat(webSocket, now = true)
                     OpCode.HEARTBEAT_ACK.value -> {
                         // Not on READY already: if Discord then closes because of the activity, it would do so
                         // every time, and the delay has to keep growing

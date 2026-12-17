@@ -163,6 +163,38 @@ class DiscordWebSocketTest {
         discord.close()
     }
 
+    @Test
+    fun `reconnects when a heartbeat is not answered`() = runTest {
+        val discord = discordWebSocket()
+        sockets.single().connect()
+        wait(HEARTBEAT_INTERVAL)
+        sockets.single().heartbeatAck()
+
+        wait(HEARTBEAT_INTERVAL * 2 - 1.milliseconds)
+        sockets.single().heartbeats() shouldBe 2
+        sockets.single().closeCode shouldBe null
+        wait(1.milliseconds)
+        sockets.single().closeCode shouldBe 1000
+        wait(5.seconds)
+
+        sockets shouldHaveSize 2
+        discord.close()
+    }
+
+    @Test
+    fun `answers a heartbeat request at once and expects an answer too`() = runTest {
+        val discord = discordWebSocket()
+        sockets.single().connect()
+
+        sockets.single().receive("""{"t":null,"s":null,"op":1,"d":null}""")
+        wait(Duration.ZERO)
+        sockets.single().heartbeats() shouldBe 1
+        wait(HEARTBEAT_INTERVAL)
+        sockets.single().closeCode shouldBe 1000
+
+        discord.close()
+    }
+
     /** 7 asks to reconnect, 9 means the session is invalid. */
     @ParameterizedTest
     @ValueSource(ints = [7, 9])
