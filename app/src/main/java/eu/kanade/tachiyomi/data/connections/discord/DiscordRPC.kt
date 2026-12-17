@@ -7,13 +7,15 @@ package eu.kanade.tachiyomi.data.connections.discord
 /**
  * DiscordRPC is a class that implements Discord Rich Presence functionality using WebSockets.
  * @param token discord account token
- * @param onRejected called from a background thread when Discord refuses the connection for good,
- * with this instance and the close code.
  */
 class DiscordRPC(
     val token: String,
     val status: String,
     // ANK -->
+    /**
+     * Called from a background thread when Discord refuses the connection for good,
+     * with this instance and the close code.
+     */
     private val onRejected: (rpc: DiscordRPC, code: Int) -> Unit,
     // ANK <--
 ) {

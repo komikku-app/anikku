@@ -64,14 +64,6 @@ class DiscordRPCService : Service() {
         notification(this)
         // KMK <--
 
-        // ANK -->
-        // Turned off while this service was starting, don't connect only to stop right away
-        if (!connectionsPreferences.enableDiscordRPC().get()) {
-            stopSelf()
-            return
-        }
-        // ANK <--
-
         val status = when (connectionsPreferences.discordRPCStatus().get()) {
             -1 -> "dnd"
             0 -> "idle"
@@ -112,11 +104,6 @@ class DiscordRPCService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_RESTART -> restartRPC()
-            STOP_SERVICE -> {
-                Timber.tag(TAG).i("Stopping Discord RPC service")
-                stopSelf()
-                return START_NOT_STICKY
-            }
         }
         return START_STICKY
     }
@@ -157,14 +144,14 @@ class DiscordRPCService : Service() {
     }
 
     // ANK -->
-    /** Turns Rich Presence off, or it would be refused again every time the app is opened. */
+    /** Stops until another token is used or the user turns Rich Presence off and on, see [rejectedToken]. */
     private fun onConnectionRejected(rejectedRpc: DiscordRPC, code: Int) {
         ContextCompat.getMainExecutor(this).execute {
             // Already stopped, or restarted with another account
             if (rpc !== rejectedRpc) return@execute
 
             Timber.tag(TAG).w("Discord refused the connection: $code")
-            connectionsPreferences.enableDiscordRPC().set(false)
+            rejectedToken = rejectedRpc.token
             val message = if (code == DiscordWebSocketImpl.CLOSE_AUTHENTICATION_FAILED) {
                 stringResource(AMR.strings.discord_rpc_login_rejected)
             } else {
@@ -208,7 +195,14 @@ class DiscordRPCService : Service() {
         internal val discordScope = CoroutineScope(Dispatchers.IO + job)
 
         private const val ACTION_RESTART = "eu.kanade.tachiyomi.DISCORD_RPC_RESTART"
-        private const val STOP_SERVICE = "eu.kanade.tachiyomi.DISCORD_RPC_STOP"
+
+        // ANK -->
+        /**
+         * The last token Discord refused. [start] skips it, or it would be refused again every time the app
+         * is opened. The setting stays on, so Rich Presence is back after logging in or switching accounts.
+         */
+        private var rejectedToken: String? = null
+        // ANK <--
 
         fun start(context: Context, connectionsManager: ConnectionsManager = Injekt.get()) {
             handler.removeCallbacksAndMessages(null)
@@ -217,6 +211,10 @@ class DiscordRPCService : Service() {
                 if (token.isBlank()) {
                     Timber.tag(TAG).w("Discord RPC not started due to missing token")
                     connectionsPreferences.enableDiscordRPC().set(false)
+                    // ANK -->
+                } else if (token == rejectedToken) {
+                    Timber.tag(TAG).w("Discord RPC not started because Discord refused this token")
+                    // ANK <--
                 } else if (rpc == null) {
                     since = System.currentTimeMillis()
                     context.startForegroundService(Intent(context, DiscordRPCService::class.java))
@@ -226,27 +224,18 @@ class DiscordRPCService : Service() {
 
         fun stop(context: Context, delay: Long = 30000L) {
             handler.removeCallbacksAndMessages(null)
+            // ANK -->
+            // Don't stop it with an intent: if the service is already gone, that creates it again,
+            // and Android may not let it enter the foreground anymore
+            val stopIntent = Intent(context, DiscordRPCService::class.java)
             if (delay > 0) {
-                handler.postDelayed({
-                    val stopIntent = Intent(context, DiscordRPCService::class.java).apply {
-                        action = STOP_SERVICE
-                    }
-                    try {
-                        context.startService(stopIntent)
-                    } catch (e: Exception) {
-                        Timber.tag(TAG).e(e, "Failed to stop Discord RPC service: ${e.message}")
-                    }
-                }, delay)
+                handler.postDelayed({ context.stopService(stopIntent) }, delay)
             } else {
-                val stopIntent = Intent(context, DiscordRPCService::class.java).apply {
-                    action = STOP_SERVICE
-                }
-                try {
-                    context.startService(stopIntent)
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Failed to stop Discord RPC service: ${e.message}")
-                }
+                // Turned off or restarted by the user, so try any token again next time
+                rejectedToken = null
+                context.stopService(stopIntent)
             }
+            // ANK <--
         }
 
         fun restart(context: Context, connectionsManager: ConnectionsManager = Injekt.get()) {

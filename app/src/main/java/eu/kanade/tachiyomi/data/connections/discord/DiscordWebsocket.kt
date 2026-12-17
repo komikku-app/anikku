@@ -66,8 +66,8 @@ open class DiscordWebSocketImpl(
             .build()
 
         // ANK -->
+        /** Ends the session right away. With other codes Discord keeps it for a few minutes to be resumed. */
         private const val CLOSE_NORMAL = 1000
-        private const val CLOSE_INTERRUPT = 4000
         internal const val CLOSE_AUTHENTICATION_FAILED = 4004
 
         /**
@@ -174,17 +174,10 @@ open class DiscordWebSocketImpl(
     override fun close() {
         synchronized(lock) {
             if (closed) return
-            Timber.tag(TAG).i("Closing Discord WebSocket, sending offline status")
-            // If it's still connecting, OkHttp sends these as soon as it's open
-            webSocket?.send(
-                json.encodeToString(
-                    Presence.Response(
-                        op = OpCode.DISPATCH.value.toLong(),
-                        d = Presence(status = "offline"),
-                    ),
-                ),
-            )
-            webSocket?.close(CLOSE_INTERRUPT, "Interrupt")
+            Timber.tag(TAG).i("Closing Discord WebSocket")
+            if (connected) sendPresence(Presence(status = "offline"))
+            // If it's still connecting, OkHttp closes it as soon as it's open
+            webSocket?.close(CLOSE_NORMAL, "Interrupt")
             shutdown()
         }
     }
@@ -194,13 +187,12 @@ open class DiscordWebSocketImpl(
         synchronized(lock) {
             if (closed) return
             lastPresence = presence
-            if (connected) sendLastPresence()
+            if (connected) sendPresence(presence)
         }
     }
 
     /** Must be called with [lock] held. */
-    private fun sendLastPresence() {
-        val presence = lastPresence ?: return
+    private fun sendPresence(presence: Presence) {
         Timber.tag(TAG).i("Sending ${OpCode.PRESENCE_UPDATE}")
         val response = Presence.Response(
             op = OpCode.PRESENCE_UPDATE.value.toLong(),
@@ -215,14 +207,19 @@ open class DiscordWebSocketImpl(
         private var seq: Int? = null
         private var heartbeatInterval: Long? = null
 
-        private fun sendHeartBeat(webSocket: WebSocket, sendIdentify: Boolean) {
+        private fun scheduleHeartbeat(webSocket: WebSocket) {
             val interval = heartbeatInterval!!
             heartbeatJob?.cancel()
             heartbeatJob = launch {
                 delay(interval)
                 ifCurrent(webSocket) { webSocket.send("{\"op\":1, \"d\":$seq}") }
             }
-            if (sendIdentify) sendIdentify(webSocket)
+        }
+
+        /** Ends the session and starts a new one later. */
+        private fun reconnect(webSocket: WebSocket) {
+            webSocket.close(CLOSE_NORMAL, "Reconnect")
+            scheduleReconnect()
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -236,28 +233,27 @@ open class DiscordWebSocketImpl(
                 when (map.op) {
                     OpCode.HELLO.value -> {
                         heartbeatInterval = map.d.jsonObject["heartbeat_interval"]!!.jsonPrimitive.long
-                        sendHeartBeat(webSocket, true)
+                        scheduleHeartbeat(webSocket)
+                        sendIdentify(webSocket)
                     }
                     OpCode.DISPATCH.value -> if (map.t == "READY") {
                         connected = true
-                        failedAttempts = 0
-                        sendLastPresence()
+                        lastPresence?.let { sendPresence(it) }
                     }
                     OpCode.HEARTBEAT.value -> {
                         heartbeatJob?.cancel()
                         webSocket.send("{\"op\":1, \"d\":$seq}")
                     }
 
-                    OpCode.HEARTBEAT_ACK.value -> sendHeartBeat(webSocket, false)
-                    OpCode.RECONNECT.value -> {
-                        webSocket.close(CLOSE_INTERRUPT, "Reconnect")
-                        scheduleReconnect()
+                    OpCode.HEARTBEAT_ACK.value -> {
+                        // Not on READY already: if Discord then closes because of the activity, it would do so
+                        // every time, and the delay has to keep growing
+                        if (connected) failedAttempts = 0
+                        scheduleHeartbeat(webSocket)
                     }
-                    OpCode.INVALID_SESSION.value -> {
-                        // Activities are only accepted again after the next READY
-                        connected = false
-                        sendHeartBeat(webSocket, true)
-                    }
+                    OpCode.RECONNECT.value -> reconnect(webSocket)
+                    // Also sent when identifying too often, so don't identify again right away
+                    OpCode.INVALID_SESSION.value -> reconnect(webSocket)
                 }
             }
         }

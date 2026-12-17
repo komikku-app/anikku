@@ -43,7 +43,7 @@ class DiscordWebSocketTest {
 
         wait(HEARTBEAT_INTERVAL)
         sockets.single().heartbeats() shouldBe 1
-        sockets.single().receive("""{"t":null,"s":null,"op":11,"d":null}""")
+        sockets.single().heartbeatAck()
         wait(HEARTBEAT_INTERVAL)
         sockets.single().heartbeats() shouldBe 2
 
@@ -59,7 +59,19 @@ class DiscordWebSocketTest {
         wait(1.hours)
 
         sockets shouldHaveSize 1
-        sockets.single().closeCode shouldBe 4000
+        sockets.single().sent.shouldBeEmpty()
+        sockets.single().closeCode shouldBe 1000
+    }
+
+    @Test
+    fun `closing goes offline and ends the session`() = runTest {
+        val discord = discordWebSocket()
+        sockets.single().connect()
+
+        discord.close()
+
+        sockets.single().presences().single() shouldContain "\"status\":\"offline\""
+        sockets.single().closeCode shouldBe 1000
     }
 
     @Test
@@ -88,7 +100,7 @@ class DiscordWebSocketTest {
     }
 
     @Test
-    fun `failures reconnect after a growing delay that resets once connected`() = runTest {
+    fun `failures reconnect after a growing delay that resets once the connection is stable`() = runTest {
         val discord = discordWebSocket()
 
         listOf(5, 10, 20, 40, 60, 60).forEachIndexed { index, seconds ->
@@ -100,9 +112,27 @@ class DiscordWebSocketTest {
         }
 
         sockets.last().connect()
+        sockets.last().heartbeatAck()
         sockets.last().fail()
         wait(5.seconds)
         sockets shouldHaveSize 8
+
+        discord.close()
+    }
+
+    @Test
+    fun `the delay keeps growing when Discord closes right after connecting`() = runTest {
+        val discord = discordWebSocket()
+        discord.sendActivity(Presence())
+
+        listOf(5, 10, 20).forEachIndexed { index, seconds ->
+            sockets.last().connect()
+            sockets.last().closeFromServer(4002)
+            wait(seconds.seconds - 1.milliseconds)
+            sockets shouldHaveSize index + 1
+            wait(1.milliseconds)
+            sockets shouldHaveSize index + 2
+        }
 
         discord.close()
     }
@@ -133,31 +163,21 @@ class DiscordWebSocketTest {
         discord.close()
     }
 
-    @Test
-    fun `reconnects when Discord asks for it`() = runTest {
+    /** 7 asks to reconnect, 9 means the session is invalid. */
+    @ParameterizedTest
+    @ValueSource(ints = [7, 9])
+    fun `starts a new session later when Discord asks for it`(op: Int) = runTest {
         val discord = discordWebSocket()
-        sockets.single().connect()
+        sockets.single().hello()
 
-        sockets.single().receive("""{"t":null,"s":null,"op":7,"d":null}""")
-        sockets.single().closeCode shouldBe 4000
-        wait(5.seconds)
+        sockets.single().receive("""{"t":null,"s":null,"op":$op,"d":false}""")
+        sockets.single().identifies() shouldBe 1
+        sockets.single().closeCode shouldBe 1000
+        wait(5.seconds - 1.milliseconds)
+        sockets shouldHaveSize 1
+        wait(1.milliseconds)
 
         sockets shouldHaveSize 2
-        discord.close()
-    }
-
-    @Test
-    fun `an invalidated session identifies again before sending activities`() = runTest {
-        val discord = discordWebSocket()
-        sockets.single().connect()
-
-        sockets.single().receive("""{"t":null,"s":null,"op":9,"d":false}""")
-        sockets.single().identifies() shouldBe 2
-        discord.sendActivity(Presence())
-        sockets.single().presences().shouldBeEmpty()
-        sockets.single().ready()
-        sockets.single().presences() shouldHaveSize 1
-
         discord.close()
     }
 
@@ -216,6 +236,8 @@ class DiscordWebSocketTest {
         )
 
         fun ready() = receive("""{"t":"READY","s":1,"op":0,"d":{}}""")
+
+        fun heartbeatAck() = receive("""{"t":null,"s":null,"op":11,"d":null}""")
 
         fun connect() {
             hello()
