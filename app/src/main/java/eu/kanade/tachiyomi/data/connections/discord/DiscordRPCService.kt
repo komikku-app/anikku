@@ -348,11 +348,21 @@ class DiscordRPCService : Service() {
 
         private const val TAG = "DiscordRPCService"
 
+        // ANK -->
+        private val updateOrder = PresenceUpdateOrder()
+
+        /** Call it when the update is requested, not when it's ready. */
+        internal fun newUpdate(): Long = updateOrder.next()
+        // ANK <--
+
         internal suspend fun setScreen(
             context: Context,
             discordScreen: DiscordScreen = lastUsedScreen,
             playerData: PlayerData = PlayerData(),
             sinceTime: Long = since,
+            // ANK -->
+            update: Long = newUpdate(),
+            // ANK <--
         ) {
             rpc ?: return
             // ANK -->
@@ -364,6 +374,11 @@ class DiscordRPCService : Service() {
             // if (PipState.mode == PipState.ON && discordScreen != DiscordScreen.VIDEO) return
 
             lastUsedScreen = discordScreen
+
+            // ANK -->
+            // The player was left or updated again while this was waiting for the thumbnail
+            if (!updateOrder.tryApply(update)) return
+            // ANK <--
 
             // KMK -->
             val showProgress = connectionsPreferences.discordShowProgress().get()
@@ -477,6 +492,9 @@ class DiscordRPCService : Service() {
         internal suspend fun setPlayerActivity(
             context: Context,
             playerData: PlayerData = PlayerData(),
+            // ANK -->
+            update: Long = newUpdate(),
+            // ANK <--
         ) {
             // Early return if any required data is missing
             if (rpc == null) {
@@ -513,6 +531,9 @@ class DiscordRPCService : Service() {
                                 startTimestamp = startTime,
                                 endTimestamp = end,
                             ),
+                            // ANK -->
+                            update = update,
+                            // ANK <--
                         )
                     }
                 }

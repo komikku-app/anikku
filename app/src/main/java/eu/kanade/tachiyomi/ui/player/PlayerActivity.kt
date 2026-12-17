@@ -339,9 +339,9 @@ class PlayerActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         // AM (DISCORD) -->
-        viewModel.viewModelScope.launchIO {
-            updateDiscordRPC(exitingPlayer = false)
-        }
+        // ANK -->
+        updateDiscordRPC(exitingPlayer = false)
+        // ANK <--
         // <-- AM (DISCORD)
 
         // Cast -->
@@ -1506,8 +1506,21 @@ class PlayerActivity : BaseActivity() {
     }
 
     // AM (DISCORD) -->
+    // ANK -->
+    private var leftOnDiscord = false
+    // ANK <--
+
     private fun updateDiscordRPC(exitingPlayer: Boolean) {
         if (!connectionsPreferences.enableDiscordRPC().get()) return
+
+        // ANK -->
+        // onDestroy can come long after onPause, when another screen or a new player was already opened
+        if (exitingPlayer && leftOnDiscord) return
+        leftOnDiscord = exitingPlayer
+
+        // Must be called before launching, or leaving could be overtaken by an earlier update
+        val update = DiscordRPCService.newUpdate()
+        // ANK <--
 
         DiscordRPCService.discordScope.launchIO {
             try {
@@ -1544,10 +1557,15 @@ class PlayerActivity : BaseActivity() {
                             startTimestamp = startTimestamp.timeInMillis,
                             endTimestamp = endTimestamp.timeInMillis,
                         ),
+                        // ANK -->
+                        update = update,
+                        // ANK <--
                     )
                 } else {
                     with(DiscordRPCService) {
-                        setScreen(this@PlayerActivity)
+                        // ANK -->
+                        setScreen(this@PlayerActivity, update = update)
+                        // ANK <--
                     }
                 }
             } catch (e: Exception) {
