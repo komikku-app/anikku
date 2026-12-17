@@ -124,7 +124,11 @@ class DiscordRPCService : Service() {
         when (intent?.action) {
             ACTION_RESTART -> restartRPC()
         }
-        return START_STICKY
+        // ANK -->
+        // If the app crashes or is killed, don't let Android bring Rich Presence back while the app is closed.
+        // start() does it when the app is opened again.
+        return START_NOT_STICKY
+        // ANK <--
     }
 
     private fun restartRPC() {
