@@ -320,7 +320,10 @@ class DiscordRPCService : Service() {
             sinceTime: Long = since,
         ) {
             rpc ?: return
-            handler.removeCallbacksAndMessages(null)
+            // ANK -->
+            // Don't cancel a delayed stop here: screens also call this when they are closed after leaving the app,
+            // and Rich Presence would never stop then. start() cancels it when the app is opened again.
+            // ANK <--
 
             // FIXME: Should not change screen if in PIP mode
             // if (PipState.mode == PipState.ON && discordScreen != DiscordScreen.VIDEO) return
