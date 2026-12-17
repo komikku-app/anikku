@@ -140,6 +140,12 @@ class DiscordRPCService : Service() {
             // ANK -->
             // Give the token another chance, it's set again if Discord still refuses it
             rejectedToken = null
+
+            // Turned off after this restart was requested
+            if (!connectionsPreferences.enableDiscordRPC().get()) {
+                stopSelf()
+                return
+            }
             // ANK <--
 
             // Get fresh token and status
