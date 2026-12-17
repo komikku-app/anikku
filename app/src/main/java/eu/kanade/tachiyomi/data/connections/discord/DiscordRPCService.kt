@@ -23,6 +23,8 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.toast
+import exh.log.xLogE
+import exh.log.xLogW
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +47,10 @@ class DiscordRPCService : Service() {
 
     private val connectionsManager: ConnectionsManager by injectLazy()
 
+    // ANK -->
+    private var lastStartId = 0
+    // ANK <--
+
     override fun onCreate() {
         super.onCreate()
         Timber.tag(TAG).i("Starting Discord RPC service")
@@ -63,6 +69,14 @@ class DiscordRPCService : Service() {
         // Show notification and enter foreground as early as possible
         notification(this)
         // KMK <--
+
+        // ANK -->
+        // Turned off while this service was starting, stop() leaves it to us then
+        if (!connectionsPreferences.enableDiscordRPC().get()) {
+            stopSelf()
+            return
+        }
+        // ANK <--
 
         val status = when (connectionsPreferences.discordRPCStatus().get()) {
             -1 -> "dnd"
@@ -102,6 +116,9 @@ class DiscordRPCService : Service() {
     override fun onBind(intent: Intent): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // ANK -->
+        lastStartId = startId
+        // ANK <--
         when (intent?.action) {
             ACTION_RESTART -> restartRPC()
         }
@@ -114,6 +131,10 @@ class DiscordRPCService : Service() {
             // Close existing RPC connection
             rpc?.closeRPC()
             rpc = null
+            // ANK -->
+            // Give the token another chance, it's set again if Discord still refuses it
+            rejectedToken = null
+            // ANK <--
 
             // Get fresh token and status
             val token = connectionsPreferences.connectionsToken(connectionsManager.discord).get()
@@ -150,7 +171,7 @@ class DiscordRPCService : Service() {
             // Already stopped, or restarted with another account
             if (rpc !== rejectedRpc) return@execute
 
-            Timber.tag(TAG).w("Discord refused the connection: $code")
+            xLogE("Discord refused the Rich Presence connection: $code")
             rejectedToken = rejectedRpc.token
             val message = if (code == DiscordWebSocketImpl.CLOSE_AUTHENTICATION_FAILED) {
                 stringResource(AMR.strings.discord_rpc_login_rejected)
@@ -158,7 +179,8 @@ class DiscordRPCService : Service() {
                 stringResource(AMR.strings.discord_rpc_connection_refused, code)
             }
             toast(message, Toast.LENGTH_LONG)
-            stopSelf()
+            // Keeps running if a restart, like after switching accounts, is already on its way
+            stopSelf(lastStartId)
         }
     }
     // ANK <--
@@ -213,7 +235,7 @@ class DiscordRPCService : Service() {
                     connectionsPreferences.enableDiscordRPC().set(false)
                     // ANK -->
                 } else if (token == rejectedToken) {
-                    Timber.tag(TAG).w("Discord RPC not started because Discord refused this token")
+                    xLogW("Discord RPC not started because Discord refused this token")
                     // ANK <--
                 } else if (rpc == null) {
                     since = System.currentTimeMillis()
@@ -233,7 +255,8 @@ class DiscordRPCService : Service() {
             } else {
                 // Turned off or restarted by the user, so try any token again next time
                 rejectedToken = null
-                context.stopService(stopIntent)
+                // Stopping a service that is still starting crashes the app. It stops itself then, see onCreate.
+                if (rpc != null) context.stopService(stopIntent)
             }
             // ANK <--
         }
