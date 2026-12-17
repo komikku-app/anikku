@@ -6,6 +6,7 @@
 package eu.kanade.tachiyomi.data.connections.discord
 
 import exh.log.xLogE
+import exh.log.xLogW
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -134,7 +135,7 @@ open class DiscordWebSocketImpl(
         val reconnectDelay = (RECONNECT_DELAY * (1 shl failedAttempts.coerceAtMost(4)))
             .coerceAtMost(MAX_RECONNECT_DELAY)
         failedAttempts++
-        Timber.tag(TAG).i("Reconnecting in $reconnectDelay")
+        xLogW("Reconnecting to Discord in $reconnectDelay")
         launch {
             delay(reconnectDelay)
             connect()
@@ -219,7 +220,7 @@ open class DiscordWebSocketImpl(
                 ifCurrent(webSocket) {
                     // The answer may have arrived while waiting for the lock
                     if (isActive) {
-                        Timber.tag(TAG).w("Heartbeat not answered, the connection is dead")
+                        this@DiscordWebSocketImpl.xLogW("Discord didn't answer a heartbeat, the connection is dead")
                         reconnect(webSocket)
                     }
                 }
@@ -266,11 +267,11 @@ open class DiscordWebSocketImpl(
 
         /** Discord closed the connection. OkHttp only calls [onClosed] after we close our side too. */
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-            Timber.tag(TAG).i("Server closing : $code $reason")
             webSocket.close(CLOSE_NORMAL, null)
 
             var rejected = false
             ifCurrent(webSocket) {
+                this@DiscordWebSocketImpl.xLogW("Discord closed the connection: $code $reason")
                 if (code in FATAL_CLOSE_CODES) {
                     shutdown()
                     rejected = true
@@ -283,8 +284,11 @@ open class DiscordWebSocketImpl(
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            Timber.tag(TAG).e("Failure : ${t.message}")
-            ifCurrent(webSocket) { scheduleReconnect() }
+            ifCurrent(webSocket) {
+                // Not an error, it's also called whenever the device is offline
+                this@DiscordWebSocketImpl.xLogW("Discord connection failed: ${t.message}")
+                scheduleReconnect()
+            }
         }
     }
     // ANK <--

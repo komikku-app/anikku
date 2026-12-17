@@ -1,6 +1,8 @@
 // ANK -->
 package eu.kanade.tachiyomi.data.connections.discord
 
+import com.elvishew.xlog.LogLevel
+import com.elvishew.xlog.XLog
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
@@ -15,6 +17,7 @@ import okhttp3.Request
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -294,6 +297,10 @@ class DiscordWebSocketTest {
 
     private companion object {
         val HEARTBEAT_INTERVAL = 41.seconds
+
+        @JvmStatic
+        @BeforeAll
+        fun disableLogs() = XLog.init(LogLevel.NONE)
     }
 }
 // ANK <--

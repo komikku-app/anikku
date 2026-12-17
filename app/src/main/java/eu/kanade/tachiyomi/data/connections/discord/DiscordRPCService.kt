@@ -55,6 +55,11 @@ class DiscordRPCService : Service() {
         super.onCreate()
         Timber.tag(TAG).i("Starting Discord RPC service")
 
+        // ANK -->
+        // Show notification and enter foreground before anything else, stopping without it crashes the app
+        notification(this)
+        // ANK <--
+
         val token = connectionsPreferences.connectionsToken(connectionsManager.discord).get()
 
         // KMK -->
@@ -65,9 +70,6 @@ class DiscordRPCService : Service() {
             stopSelf()
             return
         }
-
-        // Show notification and enter foreground as early as possible
-        notification(this)
         // KMK <--
 
         // ANK -->
@@ -244,19 +246,29 @@ class DiscordRPCService : Service() {
             }
         }
 
+        // ANK -->
+        private fun stopNow(context: Context) {
+            // Stopping a service that is still starting crashes the app. It stops itself then, see onCreate.
+            val currentRpc = rpc ?: return
+            // Don't stop it with an intent: if the service is already gone, that creates it again,
+            // and Android may not let it enter the foreground anymore
+            context.stopService(Intent(context, DiscordRPCService::class.java))
+            // The service is destroyed a moment later. Until then start() would think it's still running
+            // and not start it again.
+            currentRpc.closeRPC()
+            rpc = null
+        }
+        // ANK <--
+
         fun stop(context: Context, delay: Long = 30000L) {
             handler.removeCallbacksAndMessages(null)
             // ANK -->
-            // Don't stop it with an intent: if the service is already gone, that creates it again,
-            // and Android may not let it enter the foreground anymore
-            val stopIntent = Intent(context, DiscordRPCService::class.java)
             if (delay > 0) {
-                handler.postDelayed({ context.stopService(stopIntent) }, delay)
+                handler.postDelayed({ stopNow(context) }, delay)
             } else {
                 // Turned off or restarted by the user, so try any token again next time
                 rejectedToken = null
-                // Stopping a service that is still starting crashes the app. It stops itself then, see onCreate.
-                if (rpc != null) context.stopService(stopIntent)
+                stopNow(context)
             }
             // ANK <--
         }
