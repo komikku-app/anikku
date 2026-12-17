@@ -204,4 +204,6 @@
     <string name="ext_torrent_short">Torrent</string>
     <string name="ext_info_type">Tür</string>
     <string name="torrentserver_not_responding">Torrent Server yanıt vermiyor</string>
+    <string name="discord_rpc_login_rejected">Etkinlik Durumu durduruldu. Lütfen Discord\'a tekrar giriş yapın</string>
+    <string name="discord_rpc_connection_refused">Etkinlik Durumu durduruldu. Discord, bağlantıyı reddetti (%d)</string>
 </resources>
