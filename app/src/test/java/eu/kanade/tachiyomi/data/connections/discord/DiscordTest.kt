@@ -77,6 +77,37 @@ class DiscordTest {
         discord.getUsername() shouldBe "Discord"
     }
 
+    @Test
+    fun `removing an account replaces the token of an active account removed by an older version`() {
+        addAccounts("a", "b", "c")
+        removeLikeOlderVersions("c")
+
+        discord.removeAccount("a") shouldBe true
+
+        discord.getAccounts().map { it.id to it.isActive } shouldBe listOf("b" to true)
+        token() shouldBe "token-b"
+        discord.getUsername() shouldBe "Discord"
+    }
+
+    @Test
+    fun `removing the last account logs out an active account removed by an older version`() {
+        addAccounts("a", "b")
+        removeLikeOlderVersions("b")
+
+        discord.removeAccount("a") shouldBe true
+
+        discord.getAccounts().shouldBeEmpty()
+        token() shouldBe ""
+        discord.isLogged shouldBe false
+        discord.getUsername() shouldBe ""
+    }
+
+    /** Only drops the account from the list, its token stays in use. */
+    private fun removeLikeOlderVersions(id: String) {
+        val remaining = discord.getAccounts().filter { it.id != id }
+        discord.connectionsPreferences.discordAccounts().set(Json.encodeToString(remaining))
+    }
+
     /** Every added account becomes the active one, like after a login. */
     private fun addAccounts(vararg ids: String) {
         ids.forEach {

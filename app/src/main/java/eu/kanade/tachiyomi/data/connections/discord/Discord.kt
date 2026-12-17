@@ -75,15 +75,17 @@ class Discord(id: Long) : ConnectionsService(id) {
 
     // ANK -->
     /**
-     * Removes a saved account. If it was the active one, another saved account becomes active,
-     * or Discord is logged out when none is left.
+     * Removes a saved account. If no active one is left, another saved account becomes active,
+     * or Discord is logged out when there is none.
      *
-     * @return true if the active account was removed, so Rich Presence has to be restarted.
+     * @return true if the account in use changed, so Rich Presence has to be restarted.
      */
     fun removeAccount(accountId: String): Boolean {
-        val (removed, remaining) = getAccounts().partition { it.id == accountId }
+        val remaining = getAccounts().filter { it.id != accountId }
         saveAccounts(remaining)
-        if (removed.none { it.isActive }) return false
+        // Don't check the removed account instead: older versions kept using the token of a removed active account,
+        // which left no account active
+        if (remaining.any { it.isActive }) return false
 
         val nextAccount = remaining.firstOrNull()
         if (nextAccount != null) {
