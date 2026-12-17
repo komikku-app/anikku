@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,16 +24,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.model.StateScreenModel
+import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -46,11 +53,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.logcat
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+
+// ANK -->
+private const val DOUBLE_TAP_GUARD_MILLIS = 500L
+// ANK <--
 
 object DiscordAccountsScreen : Screen {
     @Suppress("unused")
@@ -58,7 +70,11 @@ object DiscordAccountsScreen : Screen {
 
     @Composable
     override fun Content() {
-        DiscordAccountsScreenContent()
+        // ANK -->
+        // Not a plain remember, which never disposes the model, so it would keep running after the screen is closed
+        val screenModel = rememberScreenModel { DiscordAccountsScreenModel() }
+        DiscordAccountsScreenContent(screenModel)
+        // ANK <--
     }
 }
 
@@ -70,10 +86,17 @@ data class DiscordAccountsScreenState(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DiscordAccountsScreenContent() {
+private fun DiscordAccountsScreenContent(
+    // ANK -->
+    screenModel: DiscordAccountsScreenModel,
+    // ANK <--
+) {
     val navigator = LocalNavigator.currentOrThrow
-    val screenModel = remember { DiscordAccountsScreenModel() }
     val state by screenModel.state.collectAsState()
+    // ANK -->
+    var accountToRemove by remember { mutableStateOf<DiscordAccount?>(null) }
+    var dialogClosedAt by remember { mutableLongStateOf(0L) }
+    // ANK <--
 
     val noAccountsFoundString = stringResource(KMR.strings.no_accounts_found)
 
@@ -126,13 +149,20 @@ private fun DiscordAccountsScreenContent() {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(16.dp),
                     ) {
-                        items(accounts) { account ->
+                        // ANK -->
+                        items(accounts, key = { it.id }) { account ->
+                            // ANK <--
                             DiscordAccountItem(
                                 account = account,
                                 // ANK -->
-                                onRemove = { screenModel.removeAccount(account.id, context) },
+                                onRemove = { accountToRemove = account },
+                                onSetActive = {
+                                    // The second tap of a double tap on a dialog button lands on the account behind it
+                                    if (SystemClock.uptimeMillis() - dialogClosedAt > DOUBLE_TAP_GUARD_MILLIS) {
+                                        screenModel.setActiveAccount(account.id, context)
+                                    }
+                                },
                                 // ANK <--
-                                onSetActive = { screenModel.setActiveAccount(account.id, context) },
                             )
                         }
                     }
@@ -140,6 +170,20 @@ private fun DiscordAccountsScreenContent() {
             }
         }
     }
+
+    // ANK -->
+    accountToRemove?.let { account ->
+        val context = LocalContext.current
+        DiscordAccountRemoveDialog(
+            username = account.username,
+            onConfirm = { screenModel.removeAccount(account.id, context) },
+            onDismissRequest = {
+                accountToRemove = null
+                dialogClosedAt = SystemClock.uptimeMillis()
+            },
+        )
+    }
+    // ANK <--
 
     LaunchedEffect(Unit) {
         screenModel.setNoAccountsFoundString(noAccountsFoundString)
@@ -285,3 +329,34 @@ private fun DiscordAccountItem(
         }
     }
 }
+
+// ANK -->
+@Composable
+private fun DiscordAccountRemoveDialog(
+    username: String,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        text = {
+            Text(text = stringResource(AYMR.strings.delete_confirmation, username))
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirm()
+                    onDismissRequest()
+                },
+            ) {
+                Text(text = stringResource(MR.strings.action_delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+    )
+}
+// ANK <--
