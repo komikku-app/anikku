@@ -353,6 +353,10 @@ class DiscordRPCService : Service() {
 
         /** Call it when the update is requested, not when it's ready. */
         internal fun newUpdate(): Long = updateOrder.next()
+
+        /** While it's set, the other screens don't replace the episode. */
+        @Volatile
+        internal var playerInPip = false
         // ANK <--
 
         internal suspend fun setScreen(
@@ -376,6 +380,10 @@ class DiscordRPCService : Service() {
             lastUsedScreen = discordScreen
 
             // ANK -->
+            // The app behind the picture-in-picture window sets its screen too, even if it was only recreated.
+            // The service only sets one right after starting, when the profile doesn't show anything yet.
+            if (playerInPip && discordScreen != DiscordScreen.VIDEO && context !is DiscordRPCService) return
+
             // The player was left or updated again while this was waiting for the thumbnail
             if (!updateOrder.tryApply(update)) return
             // ANK <--

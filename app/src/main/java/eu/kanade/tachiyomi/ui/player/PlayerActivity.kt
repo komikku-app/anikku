@@ -442,7 +442,7 @@ class PlayerActivity : BaseActivity() {
         // AM (DISCORD) -->
         // ANK -->
         // Still watching in picture-in-picture, onStop is called when that is closed
-        if (!isInPictureInPictureMode) updateDiscordRPC(exitingPlayer = true)
+        updateDiscordRPC(exitingPlayer = !isInPictureInPictureMode)
         // ANK <--
         // <-- AM (DISCORD)
 
@@ -1522,13 +1522,16 @@ class PlayerActivity : BaseActivity() {
     // ANK <--
 
     private fun updateDiscordRPC(exitingPlayer: Boolean) {
-        if (!connectionsPreferences.enableDiscordRPC().get()) return
-
         // ANK -->
         // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
         if (exitingPlayer && leftOnDiscord) return
         leftOnDiscord = exitingPlayer
+        DiscordRPCService.playerInPip = !exitingPlayer && isInPictureInPictureMode
+        // ANK <--
 
+        if (!connectionsPreferences.enableDiscordRPC().get()) return
+
+        // ANK -->
         // Must be called before launching, or leaving could be overtaken by an earlier update
         val update = DiscordRPCService.newUpdate()
         // ANK <--
