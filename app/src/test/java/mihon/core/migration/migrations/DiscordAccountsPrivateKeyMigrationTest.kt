@@ -2,6 +2,7 @@
 package mihon.core.migration.migrations
 
 import eu.kanade.domain.connections.service.ConnectionsPreferences
+import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.connections.discord.DiscordAccount
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -22,14 +23,17 @@ class DiscordAccountsPrivateKeyMigrationTest {
 
     private lateinit var oldPref: InMemoryPreference<String>
     private lateinit var newPref: InMemoryPreference<String>
+    private lateinit var tokenPref: InMemoryPreference<String>
 
     @BeforeEach
     fun setup() {
         oldPref = InMemoryPreference("discord_accounts", null, "")
         newPref = InMemoryPreference("__PRIVATE_discord_accounts", null, "")
+        tokenPref = InMemoryPreference("__PRIVATE_connection_token_201", null, "")
         val preferenceStore = mockk<PreferenceStore> {
             every { getString("discord_accounts", any()) } returns oldPref
             every { getString("__PRIVATE_discord_accounts", any()) } returns newPref
+            every { getString("__PRIVATE_connection_token_201", any()) } returns tokenPref
         }
 
         // Singletons can't be replaced, so every test needs its own scope
@@ -37,6 +41,7 @@ class DiscordAccountsPrivateKeyMigrationTest {
         Injekt.addSingleton<PreferenceStore>(preferenceStore)
         Injekt.addSingleton(ConnectionsPreferences(preferenceStore))
         Injekt.addSingleton<Json>(Json)
+        Injekt.addSingleton(ConnectionsManager())
     }
 
     @Test
@@ -70,6 +75,40 @@ class DiscordAccountsPrivateKeyMigrationTest {
             account("a", isActive = false),
         )
         oldPref.isSet() shouldBe false
+    }
+
+    @Test
+    fun `the logged in account stays active when the new list is from another device`() = runTest {
+        tokenPref.set("token-a")
+        oldPref.set(Json.encodeToString(listOf(account("a", isActive = true))))
+        newPref.set(Json.encodeToString(listOf(account("b", isActive = true))))
+
+        migrate() shouldBe true
+
+        newAccounts() shouldBe listOf(account("b", isActive = false), account("a", isActive = true))
+    }
+
+    @Test
+    fun `the logged in account keeps its token when both lists have it`() = runTest {
+        tokenPref.set("here")
+        oldPref.set(Json.encodeToString(listOf(account("a", token = "here", isActive = true))))
+        newPref.set(
+            Json.encodeToString(listOf(account("a", token = "other device"), account("b", isActive = true))),
+        )
+
+        migrate() shouldBe true
+
+        newAccounts() shouldBe listOf(account("a", token = "here", isActive = true), account("b", isActive = false))
+    }
+
+    @Test
+    fun `an account without a token doesn't become active when logged out`() = runTest {
+        oldPref.set(Json.encodeToString(listOf(account("a", token = ""), account("b", isActive = true))))
+        newPref.set(Json.encodeToString(listOf(account("a", token = "token-a"))))
+
+        migrate() shouldBe true
+
+        newAccounts() shouldBe listOf(account("a", isActive = false), account("b", isActive = true))
     }
 
     @Test
