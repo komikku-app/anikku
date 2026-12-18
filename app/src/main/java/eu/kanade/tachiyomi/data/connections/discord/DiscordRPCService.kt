@@ -97,7 +97,9 @@ class DiscordRPCService : Service() {
 
             // KMK -->
             try {
-                discordScope.launchIO { setScreen(this@DiscordRPCService) }
+                // ANK -->
+                requestScreen(this@DiscordRPCService)
+                // ANK <--
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Error setting initial screen: ${e.message}")
                 stopSelf()
@@ -170,9 +172,9 @@ class DiscordRPCService : Service() {
             // ANK -->
             rpc = DiscordRPC(token, status, ::onConnectionRejected)
             // ANK <--
-            discordScope.launchIO {
-                setScreen(this@DiscordRPCService)
-            }
+            // ANK -->
+            requestScreen(this@DiscordRPCService)
+            // ANK <--
             Timber.tag(TAG).i("Discord RPC restarted successfully")
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Failed to restart Discord RPC: ${e.message}")
@@ -366,6 +368,9 @@ class DiscordRPCService : Service() {
         /** Deciding whether to show a screen and sending it must not be split by another update. */
         private val presenceLock = Mutex()
 
+        /** The update that last set [lastUsedScreen]. */
+        private var lastUsedScreenUpdate = 0L
+
         /**
          * Sets [discordScreen], or the last screen if it's null, numbered now rather than once the coroutine runs:
          * a screen that waits to run must not replace an update asked for after it.
@@ -407,9 +412,13 @@ class DiscordRPCService : Service() {
             // FIXME: Should not change screen if in PIP mode
             // if (PipState.mode == PipState.ON && discordScreen != DiscordScreen.VIDEO) return
 
-            lastUsedScreen = discordScreen
-
             // ANK -->
+            // An older request that runs late mustn't change the screen to go back to. VIDEO and WEBVIEW aren't kept.
+            if (update > lastUsedScreenUpdate) {
+                lastUsedScreen = discordScreen
+                if (lastUsedScreen == discordScreen) lastUsedScreenUpdate = update
+            }
+
             if (playerInPip && discordScreen != DiscordScreen.VIDEO && !insteadOfEpisode) {
                 // The app behind the picture-in-picture window sets its screen too, even if it was only recreated.
                 // It's only shown while the episode isn't, and must not hold back the episode if that is still loading.
