@@ -466,7 +466,7 @@ class ExternalIntents {
             // <-- AM (DISCORD)
             // ANK -->
             // Global or the anime's per-extension incognito, like the internal player
-            if (getIncognitoState.await(source.id, anime.id)) return@launchIO
+            val incognito = getIncognitoState.await(source.id, anime.id)
             // ANK <--
             if (cause == "playback_completion" || (currentPosition == duration && duration == 0L)) {
                 saveEpisodeProgress(
@@ -474,11 +474,18 @@ class ExternalIntents {
                     anime,
                     currentExtEpisode.totalSeconds,
                     currentExtEpisode.totalSeconds,
+                    // ANK -->
+                    incognito,
+                    // ANK <--
                 )
             } else {
-                saveEpisodeProgress(currentExtEpisode, anime, currentPosition, duration)
+                // ANK -->
+                saveEpisodeProgress(currentExtEpisode, anime, currentPosition, duration, incognito)
+                // ANK <--
             }
-            saveEpisodeHistory(currentExtEpisode)
+            // ANK -->
+            saveEpisodeHistory(currentExtEpisode, incognito)
+            // ANK <--
         }
     }
 
@@ -499,12 +506,15 @@ class ExternalIntents {
     private val getIncognitoState: GetIncognitoState by injectLazy()
     // ANK <--
 
+    // ANK -->
     /**
-     * Saves this episode's last seen history. The caller skips it in incognito mode.
+     * Saves this episode's last seen history if incognito mode isn't on.
      *
      * @param currentEpisode the episode to update.
      */
-    private suspend fun saveEpisodeHistory(currentEpisode: Episode) {
+    private suspend fun saveEpisodeHistory(currentEpisode: Episode, incognito: Boolean) {
+        if (incognito) return
+        // ANK <--
         upsertHistory.await(
             HistoryUpdate(currentEpisode.id, Date(), 0),
         )
@@ -512,7 +522,7 @@ class ExternalIntents {
 
     /**
      * Saves this episode's progress (last seen second and whether it's seen).
-     * The caller skips it in incognito mode.
+     * Only if incognito mode isn't on
      *
      * @param currentEpisode the episode to update.
      * @param anime the anime of the episode.
@@ -524,7 +534,11 @@ class ExternalIntents {
         anime: Anime,
         lastSecondSeen: Long,
         totalSeconds: Long,
+        // ANK -->
+        incognito: Boolean,
     ) {
+        if (incognito) return
+        // ANK <--
         val currEp = currentEpisode ?: return
 
         if (totalSeconds > 0L) {
