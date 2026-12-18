@@ -40,7 +40,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.episode.model.Episode
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -189,7 +188,9 @@ data object HistoryTab : Tab {
 
                 // AM (DISCORD) -->
                 with(DiscordRPCService) {
-                    discordScope.launchIO { setScreen(context, DiscordScreen.HISTORY) }
+                    // ANK -->
+                    requestScreen(context, DiscordScreen.HISTORY)
+                    // ANK <--
                 }
                 // <-- AM (DISCORD)
             }

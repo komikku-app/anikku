@@ -365,6 +365,15 @@ class DiscordRPCService : Service() {
 
         /** Deciding whether to show a screen and sending it must not be split by another update. */
         private val presenceLock = Mutex()
+
+        /**
+         * Sets [discordScreen], or the last screen if it's null, numbered now rather than once the coroutine runs:
+         * a screen that waits to run must not replace an update asked for after it.
+         */
+        internal fun requestScreen(context: Context, discordScreen: DiscordScreen? = null) {
+            val update = newUpdate()
+            discordScope.launchIO { setScreen(context, discordScreen ?: lastUsedScreen, update = update) }
+        }
         // ANK <--
 
         internal suspend fun setScreen(

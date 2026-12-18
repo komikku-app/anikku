@@ -23,7 +23,6 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
@@ -86,7 +85,9 @@ class WebViewActivity : BaseActivity() {
         }
         // AM (DISCORD) -->
         with(DiscordRPCService) {
-            discordScope.launchIO { setScreen(this@WebViewActivity, DiscordScreen.WEBVIEW) }
+            // ANK -->
+            requestScreen(this@WebViewActivity, DiscordScreen.WEBVIEW)
+            // ANK <--
         }
         // <-- AM (DISCORD)
     }
@@ -106,7 +107,9 @@ class WebViewActivity : BaseActivity() {
         leftOnDiscord = true
         // ANK <--
         with(DiscordRPCService) {
-            discordScope.launchIO { setScreen(this@WebViewActivity) }
+            // ANK -->
+            requestScreen(this@WebViewActivity)
+            // ANK <--
         }
         // ANK -->
     }

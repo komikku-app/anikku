@@ -440,7 +440,9 @@ class ExternalIntents {
         launchIO {
             // AM (DISCORD) -->
             with(DiscordRPCService) {
-                discordScope.launchIO { setScreen(context) }
+                // ANK -->
+                requestScreen(context)
+                // ANK <--
             }
             // <-- AM (DISCORD)
             if (cause == "playback_completion" || (currentPosition == duration && duration == 0L)) {
