@@ -99,7 +99,9 @@ class ExternalIntents {
             DiscordRPCService.setPlayerActivity(
                 context = context,
                 playerData = PlayerData(
-                    incognitoMode = source.isNsfw() || basePreferences.incognitoMode().get(),
+                    // ANK -->
+                    incognitoMode = source.isNsfw(anime.id) || basePreferences.incognitoMode().get(),
+                    // ANK <--
                     animeId = anime.id,
                     // AM (CU)>
                     animeTitle = anime.ogTitle,
