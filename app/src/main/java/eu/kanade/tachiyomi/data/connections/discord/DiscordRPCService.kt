@@ -383,8 +383,10 @@ class DiscordRPCService : Service() {
             sinceTime: Long = since,
             // ANK -->
             update: Long = newUpdate(),
+            /** Set by the player when its episode can't be shown, so the screen replaces an earlier episode. */
+            insteadOfEpisode: Boolean = false,
         ) {
-            presenceLock.withLock { showScreen(context, discordScreen, playerData, sinceTime, update) }
+            presenceLock.withLock { showScreen(context, discordScreen, playerData, sinceTime, update, insteadOfEpisode) }
         }
 
         private suspend fun showScreen(
@@ -393,6 +395,7 @@ class DiscordRPCService : Service() {
             playerData: PlayerData,
             sinceTime: Long,
             update: Long,
+            insteadOfEpisode: Boolean,
             // ANK <--
         ) {
             rpc ?: return
@@ -407,7 +410,7 @@ class DiscordRPCService : Service() {
             lastUsedScreen = discordScreen
 
             // ANK -->
-            if (playerInPip && discordScreen != DiscordScreen.VIDEO) {
+            if (playerInPip && discordScreen != DiscordScreen.VIDEO && !insteadOfEpisode) {
                 // The app behind the picture-in-picture window sets its screen too, even if it was only recreated.
                 // It's only shown while the episode isn't, and must not hold back the episode if that is still loading.
                 // The service only sets one right after starting, when the profile doesn't show anything yet.
@@ -543,6 +546,10 @@ class DiscordRPCService : Service() {
 
             if (playerData.thumbnailUrl == null || playerData.animeId == null) {
                 Timber.tag(TAG).w("Missing required data for player activity: thumbnailUrl=${playerData.thumbnailUrl}, animeId=${playerData.animeId}")
+                // ANK -->
+                // The profile mustn't keep an earlier episode, or hold back the screens behind picture-in-picture
+                setScreen(context, update = update, insteadOfEpisode = true)
+                // ANK <--
                 return
             }
 
