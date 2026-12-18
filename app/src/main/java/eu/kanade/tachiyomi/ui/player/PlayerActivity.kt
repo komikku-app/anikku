@@ -339,9 +339,9 @@ class PlayerActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         // AM (DISCORD) -->
-        viewModel.viewModelScope.launchIO {
-            updateDiscordRPC(exitingPlayer = false)
-        }
+        // ANK -->
+        updateDiscordRPC(exitingPlayer = false)
+        // ANK <--
         // <-- AM (DISCORD)
 
         // Cast -->
@@ -440,7 +440,10 @@ class PlayerActivity : BaseActivity() {
         castManager.maintainCastSessionBackground()
 
         // AM (DISCORD) -->
-        updateDiscordRPC(exitingPlayer = true)
+        // ANK -->
+        // Still watching in picture-in-picture, onStop is called when that is closed
+        updateDiscordRPC(exitingPlayer = !isInPictureInPictureMode)
+        // ANK <--
         // <-- AM (DISCORD)
 
         if (isInPictureInPictureMode) {
@@ -469,6 +472,13 @@ class PlayerActivity : BaseActivity() {
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
         }
+
+        // ANK -->
+        // When the screen turns off, picture-in-picture is stopped but keeps playing
+        if (!isInPictureInPictureMode || powerManager.isInteractive) {
+            updateDiscordRPC(exitingPlayer = true)
+        }
+        // ANK <--
 
         super.onStop()
     }
@@ -808,6 +818,10 @@ class PlayerActivity : BaseActivity() {
             viewModel.isBrightnessSliderShown.update { false }
             viewModel.isVolumeSliderShown.update { false }
             viewModel.sheetShown.update { Sheets.None }
+            // ANK -->
+            // Android can enter picture-in-picture by itself, after onPause already counted as leaving
+            if (leftOnDiscord) updateDiscordRPC(exitingPlayer = false)
+            // ANK <--
             pipReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent == null || intent.action != PIP_INTENTS_FILTER) return
@@ -1506,8 +1520,24 @@ class PlayerActivity : BaseActivity() {
     }
 
     // AM (DISCORD) -->
+    // ANK -->
+    private var leftOnDiscord = false
+    // ANK <--
+
     private fun updateDiscordRPC(exitingPlayer: Boolean) {
+        // ANK -->
+        // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
+        if (exitingPlayer && leftOnDiscord) return
+        leftOnDiscord = exitingPlayer
+        DiscordRPCService.playerInPip = !exitingPlayer && isInPictureInPictureMode
+        // ANK <--
+
         if (!connectionsPreferences.enableDiscordRPC().get()) return
+
+        // ANK -->
+        // Must be called before launching, or leaving could be overtaken by an earlier update
+        val update = DiscordRPCService.newUpdate()
+        // ANK <--
 
         DiscordRPCService.discordScope.launchIO {
             try {
@@ -1544,10 +1574,15 @@ class PlayerActivity : BaseActivity() {
                             startTimestamp = startTimestamp.timeInMillis,
                             endTimestamp = endTimestamp.timeInMillis,
                         ),
+                        // ANK -->
+                        update = update,
+                        // ANK <--
                     )
                 } else {
                     with(DiscordRPCService) {
-                        setScreen(this@PlayerActivity)
+                        // ANK -->
+                        setScreen(this@PlayerActivity, update = update)
+                        // ANK <--
                     }
                 }
             } catch (e: Exception) {
