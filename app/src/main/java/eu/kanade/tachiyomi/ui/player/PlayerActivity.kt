@@ -1562,7 +1562,9 @@ class PlayerActivity : BaseActivity() {
                     DiscordRPCService.setPlayerActivity(
                         context = this@PlayerActivity,
                         PlayerData(
-                            incognitoMode = viewModel.currentSource.value?.isNsfw() == true || viewModel.incognitoMode,
+                            // ANK -->
+                            incognitoMode = viewModel.currentSource.value.isNsfw(anime.id) || viewModel.incognitoMode,
+                            // ANK <--
                             animeId = anime.id,
                             animeTitle = anime.ogTitle,
                             thumbnailUrl = anime.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: anime.ogThumbnailUrl,
