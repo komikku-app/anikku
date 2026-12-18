@@ -69,6 +69,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.getMangaDetails
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
+import eu.kanade.tachiyomi.source.isIncognitoModeEnabled
 import eu.kanade.tachiyomi.source.isSourceForTorrents
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.all.MergedSource
@@ -2597,6 +2598,13 @@ class MangaScreenModel(
              */
             fun isTorrentSource(): Boolean =
                 source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true
+
+            /**
+             * Whether the source's extension, or that of any source merged into this entry, is incognito.
+             * Keep in sync with GetIncognitoState.await(sourceId, animeId).
+             */
+            fun isSourceIncognito(): Boolean =
+                source.isIncognitoModeEnabled() || mergedData?.sources?.any { it.isIncognitoModeEnabled() } == true
             // ANK <--
 
             val scanlatorFilterActive: Boolean
