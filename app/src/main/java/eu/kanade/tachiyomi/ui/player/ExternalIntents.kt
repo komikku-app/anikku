@@ -84,6 +84,13 @@ class ExternalIntents {
         chosenVideo: Video?,
     ): Intent? {
         if (!initAnime(animeId, episodeId)) return null
+        // ANK -->
+        // This instance is shared, so another external play can replace these fields while this one is suspended.
+        // Keep one set, or Discord could get one anime's NSFW check with another anime's title and cover.
+        val anime = anime
+        val source = source
+        val episode = episode
+        // ANK <--
         val hosters = EpisodeLoader.getHosters(episode, anime, source)
 
         val video = chosenVideo
