@@ -351,6 +351,9 @@ class DiscordRPCService : Service() {
         private const val TAG = "DiscordRPCService"
 
         // ANK -->
+        /** Covers whose Discord address is kept, enough for every anime of a few days' watching. */
+        private const val THUMBNAIL_CACHE_SIZE = 50
+
         private val updateOrder = PresenceUpdateOrder()
 
         /** Call it when the update is requested, not when it's ready. */
@@ -664,6 +667,10 @@ class DiscordRPCService : Service() {
             )
         }
 
+        // ANK -->
+        private val thumbnails = DiscordThumbnailCache(discordScope, THUMBNAIL_CACHE_SIZE)
+        // ANK <--
+
         private suspend fun getDiscordThumbnail(
             rpcExternalAsset: RPCExternalAsset,
             thumbnailUrl: String?,
@@ -671,6 +678,15 @@ class DiscordRPCService : Service() {
         ): String? {
             if (incognito || thumbnailUrl == null) return null
 
+            // ANK -->
+            return thumbnails.get(thumbnailUrl) { requestDiscordThumbnail(rpcExternalAsset, thumbnailUrl) }
+        }
+
+        private suspend fun requestDiscordThumbnail(
+            rpcExternalAsset: RPCExternalAsset,
+            thumbnailUrl: String,
+        ): String? {
+            // ANK <--
             return try {
                 rpcExternalAsset.getDiscordUri(thumbnailUrl)
                     ?.takeIf { !it.contains("external/Not Found") }

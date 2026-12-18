@@ -25,3 +25,23 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 - **How to hit it:** open a source's site in WebView, choose "Clear cookies", force-stop the app right away and open the site again: its cookies, `cf_clearance` included, are back.
 - **Fix:** call `CookieManager.flush()` after removing. It blocks on disk I/O, and the WebView screen calls `remove` on the main thread, so flush from a background thread there.
 - **Upstream:** not fixed; Mihon main, Komikku master and Animiru's `animiru-new-main` don't flush in `remove` either.
+
+## The player gets every pause and unpause from mpv twice
+
+- **Severity:** minor (one extra Rich Presence update per pause or unpause)
+- **Where:** `observedProps` in `app/src/main/java/eu/kanade/tachiyomi/ui/player/AniyomiMPVView.kt` and `paused = mpv.propFlow("pause")` in `PlayerViewModel.kt`; the duplicate calls arrive in `onObserverEvent(property: String, value: Boolean)` in `PlayerActivity.kt`.
+- **What happens:** a debugger trace shows each change of mpv's `pause` reaching `onObserverEvent` twice, both through `PlayerObserver.eventProperty`. The likely cause, read from the code and not confirmed inside the mpv library, is that `pause` is observed twice, by `observedProps` and by `propFlow`, and the library sends every observation's event to every observer. So `updateDiscordRPC` runs twice and the keep-screen-on flag is set twice. Since `DiscordThumbnailCache` keeps the cover's Discord address, the second call only costs one more presence update on the Discord gateway, sent moments after the first.
+- **How to hit it:** with Rich Presence on, pause an episode and watch the gateway: two identical updates are sent.
+- **Fix:** in `onObserverEvent`, skip `updateDiscordRPC` when the `pause` value equals the last one handled, or drop `pause` from `observedProps` and react to `paused` instead.
+- **Why not fixed:** with the cover cached, the duplicate only sends one more presence update showing the same thing. That isn't worth changing the player's pause handling, which also sets keep-screen-on, while the cause inside the mpv library isn't confirmed.
+- **Upstream:** not fixed in a comparable way; Aniyomi's `main` observes `pause` only in `observedProps`, and Animiru's `animiru-new-main` only through `propFlow`, sending Rich Presence updates from a view-model event, so neither gets it twice.
+
+## A waiting Discord request keeps the closed player in memory
+
+- **Severity:** leak (one closed `PlayerActivity` for up to about 30 s, only while Discord is slow to answer)
+- **Where:** `updateDiscordRPC` in `app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerActivity.kt`, which passes `this@PlayerActivity` as `context` to `DiscordRPCService.setPlayerActivity` and `setScreen`.
+- **What happens:** `setPlayerActivity` holds the context while it waits for the cover's Discord address in `discordScope`, which isn't tied to the activity, and the request in `RPCExternalAsset.getDiscordUri` can't be cancelled. If the player is closed meanwhile, it stays in memory until the request ends, at most OkHttp's 30 s read timeout. `DiscordThumbnailCache` makes this rarer, since a cover already known isn't asked for again.
+- **How to hit it:** with Rich Presence on and a slow connection to Discord, open an episode of an anime not opened before in this run of the app and close the player right away; a heap dump within 30 s still has the `PlayerActivity`.
+- **Fix:** not simply `applicationContext`: the context is used for the presence texts, and on Android 12 and older the app's own language (`AppCompatDelegate.setApplicationLocales`) only applies to activities, so the texts would fall back to the system language. Resolve the texts with the activity before launching, or pass a context made with `createConfigurationContext` for the app's locales. The service's own context, used after a start or restart, has the same language problem on those versions.
+- **Why not fixed:** the hold is short and, with the cover cached, rare, while a fix that keeps the app's language means building the presence texts differently across the Rich Presence code. That is better done in its own change, together with the service's own language problem.
+- **Upstream:** not fixed; Animiru's `animiru-new-main` also passes the activity to `setPlayerActivity`, but uses `applicationContext` for `setScreen` in `ExternalIntents`.
