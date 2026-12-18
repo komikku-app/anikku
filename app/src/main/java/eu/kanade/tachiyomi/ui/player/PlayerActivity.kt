@@ -474,7 +474,10 @@ class PlayerActivity : BaseActivity() {
         }
 
         // ANK -->
-        updateDiscordRPC(exitingPlayer = true)
+        // When the screen turns off, picture-in-picture is stopped but keeps playing
+        if (!isInPictureInPictureMode || powerManager.isInteractive) {
+            updateDiscordRPC(exitingPlayer = true)
+        }
         // ANK <--
 
         super.onStop()
