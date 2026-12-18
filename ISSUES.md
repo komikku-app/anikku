@@ -46,6 +46,15 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 - **Why not fixed:** the hold is short and, with the cover cached, rare, while a fix that keeps the app's language means building the presence texts differently across the Rich Presence code. That is better done in its own change, together with the service's own language problem.
 - **Upstream:** not fixed; Animiru's `animiru-new-main` also passes the activity to `setPlayerActivity`, but uses `applicationContext` for `setScreen` in `ExternalIntents`.
 
+## The last closed player stays in memory
+
+- **Severity:** leak (one player screen at a time, freed when another player is closed)
+- **Where:** unknown holder of `PlayerActivity` in `app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerActivity.kt`.
+- **What happens:** after leaving the player, its `PlayerActivity` is still in memory, even after a forced garbage collection and about 40 s later with no Discord request waiting. Only the last closed one stays: after opening and leaving the player twice, the app holds the main screen and one player.
+- **How to hit it:** open an episode and leave the player, twice, then run `adb shell dumpsys meminfo app.anikku.dev` after forcing a garbage collection: `Activities` stays at 2 instead of 1. Seen on master with and without komikku-app/anikku#386, Android 14 emulator.
+- **Fix:** take a heap dump after leaving the player and follow the path to the `PlayerActivity` to find what keeps it (a static field, a listener that isn't removed, or a scope that outlives it).
+- **Upstream:** not checked.
+
 ## Sync can take an entry's library state from a stale time after migration 46
 
 - **Severity:** minor (needs conflicting changes made on two devices before they updated, with one of them not synced before then)
