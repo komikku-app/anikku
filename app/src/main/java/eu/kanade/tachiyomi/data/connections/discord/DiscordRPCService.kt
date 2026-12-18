@@ -30,6 +30,8 @@ import exh.log.xLogW
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
@@ -360,6 +362,9 @@ class DiscordRPCService : Service() {
 
         @Volatile
         private var shownScreen: DiscordScreen? = null
+
+        /** Deciding whether to show a screen and sending it must not be split by another update. */
+        private val presenceLock = Mutex()
         // ANK <--
 
         internal suspend fun setScreen(
@@ -369,6 +374,16 @@ class DiscordRPCService : Service() {
             sinceTime: Long = since,
             // ANK -->
             update: Long = newUpdate(),
+        ) {
+            presenceLock.withLock { showScreen(context, discordScreen, playerData, sinceTime, update) }
+        }
+
+        private suspend fun showScreen(
+            context: Context,
+            discordScreen: DiscordScreen,
+            playerData: PlayerData,
+            sinceTime: Long,
+            update: Long,
             // ANK <--
         ) {
             rpc ?: return
