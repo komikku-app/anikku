@@ -1527,6 +1527,9 @@ class PlayerActivity : BaseActivity() {
         // ANK -->
         // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
         if (exitingPlayer && leftOnDiscord) return
+        // Restarted by Android, for example when the font size changes: the new player shows the episode again,
+        // and the app screen would flash on the profile in between
+        if (exitingPlayer && isChangingConfigurations) return
         leftOnDiscord = exitingPlayer
         DiscordRPCService.playerInPip = !exitingPlayer && isInPictureInPictureMode
 
