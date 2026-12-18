@@ -171,8 +171,6 @@ class DiscordRPCService : Service() {
             // Reinitialize RPC
             // ANK -->
             rpc = DiscordRPC(token, status, ::onConnectionRejected)
-            // ANK <--
-            // ANK -->
             requestScreen(this@DiscordRPCService)
             // ANK <--
             Timber.tag(TAG).i("Discord RPC restarted successfully")
