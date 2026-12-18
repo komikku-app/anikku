@@ -98,7 +98,7 @@ class DiscordRPCService : Service() {
             // KMK -->
             try {
                 // ANK -->
-                requestScreen(this@DiscordRPCService)
+                requestLastPresence(this@DiscordRPCService)
                 // ANK <--
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Error setting initial screen: ${e.message}")
@@ -171,7 +171,7 @@ class DiscordRPCService : Service() {
             // Reinitialize RPC
             // ANK -->
             rpc = DiscordRPC(token, status, ::onConnectionRejected)
-            requestScreen(this@DiscordRPCService)
+            requestLastPresence(this@DiscordRPCService)
             // ANK <--
             Timber.tag(TAG).i("Discord RPC restarted successfully")
         } catch (e: Exception) {
@@ -351,6 +351,9 @@ class DiscordRPCService : Service() {
         private const val TAG = "DiscordRPCService"
 
         // ANK -->
+        /** Covers whose Discord address is kept, enough for every anime of a few days' watching. */
+        private const val THUMBNAIL_CACHE_SIZE = 50
+
         private val updateOrder = PresenceUpdateOrder()
 
         /** Call it when the update is requested, not when it's ready. */
@@ -376,6 +379,27 @@ class DiscordRPCService : Service() {
         internal fun requestScreen(context: Context, discordScreen: DiscordScreen? = null) {
             val update = newUpdate()
             discordScope.launchIO { setScreen(context, discordScreen ?: lastUsedScreen, update = update) }
+        }
+
+        private val rememberedPlayer = RememberedPlayer(updateOrder)
+
+        /**
+         * Numbers an update of the app's player, like [newUpdate], and remembers [playerData]: what it shows, or null
+         * when it's left. See [RememberedPlayer].
+         */
+        internal fun newPlayerUpdate(playerData: PlayerData?): Long = rememberedPlayer.next(playerData)
+
+        /** After a start or restart: the episode, if the player still shows one, or else the last screen. */
+        private fun requestLastPresence(context: Context) {
+            val (player, update) = rememberedPlayer.forRestart()
+            discordScope.launchIO {
+                if (player != null) {
+                    // Without a cover, it shows the last screen instead
+                    setPlayerActivity(context, player, update = update)
+                } else {
+                    setScreen(context, update = update)
+                }
+            }
         }
         // ANK <--
 
@@ -643,6 +667,10 @@ class DiscordRPCService : Service() {
             )
         }
 
+        // ANK -->
+        private val thumbnails = DiscordThumbnailCache(discordScope, THUMBNAIL_CACHE_SIZE)
+        // ANK <--
+
         private suspend fun getDiscordThumbnail(
             rpcExternalAsset: RPCExternalAsset,
             thumbnailUrl: String?,
@@ -650,6 +678,15 @@ class DiscordRPCService : Service() {
         ): String? {
             if (incognito || thumbnailUrl == null) return null
 
+            // ANK -->
+            return thumbnails.get(thumbnailUrl) { requestDiscordThumbnail(rpcExternalAsset, thumbnailUrl) }
+        }
+
+        private suspend fun requestDiscordThumbnail(
+            rpcExternalAsset: RPCExternalAsset,
+            thumbnailUrl: String,
+        ): String? {
+            // ANK <--
             return try {
                 rpcExternalAsset.getDiscordUri(thumbnailUrl)
                     ?.takeIf { !it.contains("external/Not Found") }

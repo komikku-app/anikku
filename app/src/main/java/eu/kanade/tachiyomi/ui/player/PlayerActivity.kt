@@ -77,7 +77,6 @@ import eu.kanade.tachiyomi.data.connections.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.torrentServer.service.TorrentServerService
-import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.torrentServer.TorrentServerApi
 import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
@@ -1528,58 +1527,30 @@ class PlayerActivity : BaseActivity() {
         // ANK -->
         // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
         if (exitingPlayer && leftOnDiscord) return
+        // Restarted by Android, for example when the font size changes: the new player shows the episode again,
+        // and the app screen would flash on the profile in between
+        if (exitingPlayer && isChangingConfigurations) return
         leftOnDiscord = exitingPlayer
         DiscordRPCService.playerInPip = !exitingPlayer && isInPictureInPictureMode
-        // ANK <--
 
-        if (!connectionsPreferences.enableDiscordRPC().get()) return
+        val enabled = connectionsPreferences.enableDiscordRPC().get()
+        // Built here, not in the coroutine, so it's numbered and remembered at once, see RememberedPlayer.
+        // Nothing to show until the episode is loaded.
+        val playerData = if (!exitingPlayer && enabled) discordPlayerData() ?: return else null
+        // Must be called before launching, or leaving could be overtaken by an earlier update. Also forgotten while
+        // Rich Presence is off, so turning it on in picture-in-picture doesn't bring back an episode that was left
+        // or played before another one.
+        val update = DiscordRPCService.newPlayerUpdate(playerData)
 
-        // ANK -->
-        // Must be called before launching, or leaving could be overtaken by an earlier update
-        val update = DiscordRPCService.newUpdate()
+        if (!enabled) return
         // ANK <--
 
         DiscordRPCService.discordScope.launchIO {
             try {
-                if (!exitingPlayer) {
-                    // ANK -->
-                    val timePos = viewModel.pos ?: return@launchIO
-                    val duration = viewModel.duration ?: 1440
+                // ANK -->
+                if (playerData != null) {
+                    DiscordRPCService.setPlayerActivity(this@PlayerActivity, playerData, update = update)
                     // ANK <--
-
-                    val currentPosition = timePos.toLong() * 1000
-                    val startTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = System.currentTimeMillis() - currentPosition
-                    }
-                    val endTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = startTimestamp.timeInMillis
-                        add(Calendar.SECOND, duration)
-                    }
-
-                    val anime = viewModel.currentAnime.value ?: return@launchIO
-                    val episode = viewModel.currentEpisode.value ?: return@launchIO
-
-                    DiscordRPCService.setPlayerActivity(
-                        context = this@PlayerActivity,
-                        PlayerData(
-                            // ANK -->
-                            incognitoMode = viewModel.currentSource.value.isNsfw(anime.id) || viewModel.incognitoMode,
-                            // ANK <--
-                            animeId = anime.id,
-                            animeTitle = anime.ogTitle,
-                            thumbnailUrl = anime.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: anime.ogThumbnailUrl,
-                            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
-                                episode.name
-                            } else {
-                                episode.episode_number.toString()
-                            },
-                            startTimestamp = startTimestamp.timeInMillis,
-                            endTimestamp = endTimestamp.timeInMillis,
-                        ),
-                        // ANK -->
-                        update = update,
-                        // ANK <--
-                    )
                 } else {
                     with(DiscordRPCService) {
                         // ANK -->
@@ -1592,4 +1563,38 @@ class PlayerActivity : BaseActivity() {
             }
         }
     }
+
+    // ANK -->
+    /** What Rich Presence shows for the playing episode, or null while it isn't loaded yet. */
+    private fun discordPlayerData(): PlayerData? {
+        val timePos = viewModel.pos ?: return null
+        val duration = viewModel.duration ?: 1440
+
+        val currentPosition = timePos.toLong() * 1000
+        val startTimestamp = Calendar.getInstance().apply {
+            timeInMillis = System.currentTimeMillis() - currentPosition
+        }
+        val endTimestamp = Calendar.getInstance().apply {
+            timeInMillis = startTimestamp.timeInMillis
+            add(Calendar.SECOND, duration)
+        }
+
+        val anime = viewModel.currentAnime.value ?: return null
+        val episode = viewModel.currentEpisode.value ?: return null
+
+        return PlayerData(
+            incognitoMode = viewModel.isNsfwForDiscord(anime.id) || viewModel.incognitoMode,
+            animeId = anime.id,
+            animeTitle = anime.ogTitle,
+            thumbnailUrl = anime.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: anime.ogThumbnailUrl,
+            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
+                episode.name
+            } else {
+                episode.episode_number.toString()
+            },
+            startTimestamp = startTimestamp.timeInMillis,
+            endTimestamp = endTimestamp.timeInMillis,
+        )
+    }
+    // ANK <--
 }
