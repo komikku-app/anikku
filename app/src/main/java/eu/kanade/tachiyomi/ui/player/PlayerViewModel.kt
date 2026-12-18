@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
@@ -225,6 +226,18 @@ class PlayerViewModel @JvmOverloads constructor(
 
     private val _currentSource = MutableStateFlow<AnimeSource?>(null)
     val currentSource = _currentSource.asStateFlow()
+
+    // ANK -->
+    /** For Discord Rich Presence: the anime's id and whether its source is NSFW, see [isNsfw]. */
+    @Volatile
+    private var discordNsfw: Pair<Long, Boolean>? = null
+
+    /**
+     * Whether Discord Rich Presence must hide [animeId]. Worked out when the anime is loaded, because [isNsfw] can
+     * wait on the database and the player builds its Discord data on the main thread. True until it's known.
+     */
+    fun isNsfwForDiscord(animeId: Long): Boolean = discordNsfw?.takeIf { it.first == animeId }?.second ?: true
+    // ANK <--
 
     private val _isEpisodeOnline = MutableStateFlow(false)
     val isEpisodeOnline = _isEpisodeOnline.asStateFlow()
@@ -1533,6 +1546,10 @@ class PlayerViewModel @JvmOverloads constructor(
                 } else {
                     emptyMap()
                 }
+                // ANK -->
+                // Before the anime is published, so the player never pairs it with another anime's flag
+                discordNsfw = anime.id to source.isNsfw(anime.id)
+                // ANK <--
                 _currentAnime.update { _ -> anime }
                 animeTitle.update { _ -> anime.title }
                 sourceManager.isInitialized.first { it }

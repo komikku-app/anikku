@@ -98,7 +98,7 @@ class DiscordRPCService : Service() {
             // KMK -->
             try {
                 // ANK -->
-                requestScreen(this@DiscordRPCService)
+                requestLastPresence(this@DiscordRPCService)
                 // ANK <--
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Error setting initial screen: ${e.message}")
@@ -171,7 +171,7 @@ class DiscordRPCService : Service() {
             // Reinitialize RPC
             // ANK -->
             rpc = DiscordRPC(token, status, ::onConnectionRejected)
-            requestScreen(this@DiscordRPCService)
+            requestLastPresence(this@DiscordRPCService)
             // ANK <--
             Timber.tag(TAG).i("Discord RPC restarted successfully")
         } catch (e: Exception) {
@@ -376,6 +376,27 @@ class DiscordRPCService : Service() {
         internal fun requestScreen(context: Context, discordScreen: DiscordScreen? = null) {
             val update = newUpdate()
             discordScope.launchIO { setScreen(context, discordScreen ?: lastUsedScreen, update = update) }
+        }
+
+        private val rememberedPlayer = RememberedPlayer(updateOrder)
+
+        /**
+         * Numbers an update of the app's player, like [newUpdate], and remembers [playerData]: what it shows, or null
+         * when it's left. See [RememberedPlayer].
+         */
+        internal fun newPlayerUpdate(playerData: PlayerData?): Long = rememberedPlayer.next(playerData)
+
+        /** After a start or restart: the episode, if the player still shows one, or else the last screen. */
+        private fun requestLastPresence(context: Context) {
+            val (player, update) = rememberedPlayer.forRestart()
+            discordScope.launchIO {
+                if (player != null) {
+                    // Without a cover, it shows the last screen instead
+                    setPlayerActivity(context, player, update = update)
+                } else {
+                    setScreen(context, update = update)
+                }
+            }
         }
         // ANK <--
 
