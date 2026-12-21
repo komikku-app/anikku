@@ -198,7 +198,7 @@
     <string name="pref_reset_player_flags_success">Resetear todos los ajustes del reproductor</string>
     <string name="pref_reset_player_flags_error">No se pudo restablecer la configuración del reproductor</string>
     <string name="pref_storage_location_info_anime">Utilizado para copias de seguridad automáticas, descargas de episodios y fuentes locales.</string>
-    <string name="tracking_info_anime">Sincronización de una sola vía para actualizar el progreso del episodio en los servicios de rastreador externo. Configurar el rastreo de entradas individuales desde su botón de seguimiento.</string>
+    <string name="tracking_info_anime">Sincronización en un solo sentido para actualizar el progreso de los episodios en servicios de seguimiento externos. Puedes configurar el seguimiento de cada elemento desde su respectivo botón.</string>
     <string name="pref_create_folder_per_anime">Guardar capturas en carpetas separadas</string>
     <string name="pref_app_icon">Icono de la aplicación</string>
     <string name="pref_app_icon_toast">El icono de la aplicación se cambió a %s</string>
@@ -242,4 +242,9 @@
     <string name="pref_sync_anime_on_add">Sincronizar anime al añardirlo a la librería</string>
     <string name="pref_sync_anime_on_add_description">Al agregar un nuevo anime a la biblioteca, obtiene automáticamente los metadatos y la lista de episodios</string>
     <string name="episode_progress_short">%1$s/%2$s</string>
+    <string name="torrentserver_not_responding">El servidor Torrent no está respondiendo</string>
+    <string name="ext_torrent_short">Torrent</string>
+    <string name="ext_info_type">Tipo</string>
+    <string name="discord_rpc_login_rejected">Se detuvo Rich Presence. Vuelve a iniciar sesión en Discord</string>
+    <string name="discord_rpc_connection_refused">Rich Presence se detuvo. Discord rechazó la conexión (%d)</string>
 </resources>
