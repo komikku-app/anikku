@@ -48,9 +48,9 @@
     <string name="pref_discord_show_discord_button_summary">Visar en knapp för att ansluta till Discord-servern</string>
     <string name="install_amnis">Amnis Player måste installeras</string>
     <string name="pref_category_torrentserver">Inställningar för TorrentServer</string>
-    <string name="pref_torrentserver_port">TorrentServer Port</string>
+    <string name="pref_torrentserver_port">TorrentServer-port</string>
     <string name="torrentserver_is_running">Torrent Server körs</string>
-    <string name="pref_torrent_trackers">Torrent Trackers</string>
+    <string name="pref_torrent_trackers">Torrentspårare</string>
     <string name="pref_reset_torrent_trackers_string">Återställ standard torrent trackers sträng</string>
     <string name="flare_solver_user_agent_update_success">FlareSolverr fungerar. Användaragent uppdaterad. Starta om appen</string>
     <string name="flare_solver_update_user_agent_failed">FlareSolverr fungerar inte. Användaragenten har inte uppdaterats. Vänligen kontrollera dina inställningar</string>
@@ -58,7 +58,7 @@
     <string name="flare_solver_error_webview">Fel vid lösning med WebView</string>
     <string name="pref_enable_flare_solverr">Aktivera FlareSolverr</string>
     <string name="pref_enable_flare_solverr_summary">Använd FlareSolverr för att kringgå Cloudflare\'s anti-bot skydd</string>
-    <string name="pref_flare_solverr_url">FlareSolverr URL</string>
+    <string name="pref_flare_solverr_url">FlareSolverr-URL</string>
     <string name="pref_flare_solverr_url_summary">URL till FlareSolverr instansen att använda till exempel http://192.168.1.202:8191/v1</string>
     <string name="pref_test_flare_solverr_and_update_user_agent">Testa FlareSolverr och uppdatera användaragenten</string>
     <string name="pref_test_flare_solverr_and_update_user_agent_summary">Testa FlareSolverr för att uppdatera användaragenten. Krävs endast en gång, växla sedan vid behov.</string>
@@ -103,7 +103,7 @@
     <string name="cast_volume">Volym</string>
     <string name="cast_end_session">Avsluta Cast-sessionen</string>
     <string name="cast_subtitle_settings">Inställningar för undertext</string>
-    <string name="cast_subtitle_font_size">Font Size</string>
+    <string name="cast_subtitle_font_size">Teckenstorlek</string>
     <string name="cast_subtitle_text_color">Text Färg</string>
     <string name="cast_subtitle_background">Bakgrund</string>
     <string name="cast_subtitle_shadow">Skugga</string>
@@ -245,6 +245,6 @@
     <string name="ext_torrent_short">Torrent</string>
     <string name="ext_info_type">Typ</string>
     <string name="torrentserver_not_responding">Torrent Server svarar inte</string>
-    <string name="discord_rpc_login_rejected">Rich Presence stoppades. Logga in på Discord igen.</string>
+    <string name="discord_rpc_login_rejected">Rich Presence stoppades. Logga in på Discord igen</string>
     <string name="discord_rpc_connection_refused">Rich Presence stoppades. Discord nekade anslutningen (%d)</string>
 </resources>
