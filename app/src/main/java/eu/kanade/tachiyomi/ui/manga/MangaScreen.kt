@@ -9,12 +9,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -485,6 +487,36 @@ class MangaScreen(
 
         var showScanlatorsDialog by remember { mutableStateOf(false) }
 
+        // KMK -->
+        // The cover dialog's launchers live here, not in the dialog: Android can destroy the activity while the
+        // picker is open, and the recreated screen has no dialog to take the result
+        // ANK -->
+        // The dialog's page, cover or background, decides which of the two the result is for. Kept while the picker is
+        // open, or a background picked before a restart would replace the cover.
+        var coverDialogPage by rememberSaveable { mutableIntStateOf(0) }
+        // ANK <--
+        val coverScreenModel = rememberScreenModel {
+            MangaCoverScreenModel(
+                successState.manga.id,
+                // ANK -->
+                pagerState = PagerState(currentPage = coverDialogPage, pageCount = { 2 }),
+                // ANK <--
+            )
+        }
+        val getCoverContent = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
+            if (it == null) return@rememberLauncherForActivityResult
+            screenModel.showCoverDialog()
+            coverScreenModel.editCover(context, it)
+        }
+        val saveCoverPermissionRequester = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+            onResult = {
+                screenModel.showCoverDialog()
+                coverScreenModel.saveCover(context)
+            },
+        )
+        // KMK <--
+
         val onDismissRequest = {
             screenModel.dismissDialog()
             // KMK -->
@@ -602,23 +634,13 @@ class MangaScreen(
                 )
             }
             MangaScreenModel.Dialog.FullCover -> {
-                val sm = rememberScreenModel { MangaCoverScreenModel(successState.manga.id) }
+                val sm = /* KMK --> */ coverScreenModel /* KMK <-- */
                 val manga by sm.state.collectAsState()
                 if (manga != null) {
-                    val getContent = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) {
-                        if (it == null) return@rememberLauncherForActivityResult
-                        sm.editCover(context, it)
-                    }
                     // KMK -->
                     val externalStoragePermissionNotGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
                         context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
                         PackageManager.PERMISSION_DENIED
-                    val saveCoverPermissionRequester = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission(),
-                        onResult = {
-                            sm.saveCover(context)
-                        },
-                    )
                     // KMK <--
                     MangaCoverDialog(
                         manga = manga!!,
@@ -634,6 +656,9 @@ class MangaScreen(
                         onSaveClick = {
                             // KMK -->
                             if (externalStoragePermissionNotGranted) {
+                                // ANK -->
+                                coverDialogPage = sm.pagerState.currentPage
+                                // ANK <--
                                 saveCoverPermissionRequester.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             } else {
                                 // KMK <--
@@ -642,7 +667,12 @@ class MangaScreen(
                         },
                         onEditClick = {
                             when (it) {
-                                EditCoverAction.EDIT -> getContent.launch("image/*")
+                                EditCoverAction.EDIT -> {
+                                    // ANK -->
+                                    coverDialogPage = sm.pagerState.currentPage
+                                    // ANK <--
+                                    /* KMK --> */ getCoverContent /* KMK <-- */.launch("image/*")
+                                }
                                 EditCoverAction.DELETE -> sm.deleteCustomCover(context)
                             }
                         },
