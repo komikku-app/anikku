@@ -93,6 +93,15 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 - **Fix:** call `CookieManager.flush()` after removing. It blocks on disk I/O, and the WebView screen calls `remove` on the main thread, so flush from a background thread there.
 - **Upstream:** not fixed; Mihon main, Komikku master and Animiru's `animiru-new-main` don't flush in `remove` either.
 
+## A clearance earned in the WebView screen is lost if a background solve's challenge fails meanwhile
+
+- **Severity:** race (only when the site is solved by hand during the up to 30 s of a background solve whose own challenge then reports a failure)
+- **Where:** the end of `resolveWithWebView` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/network/interceptor/CloudflareInterceptor.kt`.
+- **What happens:** when a background solve gives up, a new `cf_clearance` is kept and tried, as the WebView screen may have earned it. When Cloudflare reports the background challenge as failed (`challengeFailed`), any clearance is removed instead, whoever earned it, so the source stays blocked although the user just solved it.
+- **How to hit it:** let a source on a challenged site load in the background, solve the challenge by hand in the WebView screen meanwhile, and have the background challenge fail after that.
+- **Fix:** send the request with the new clearance first, and only remove it if the site challenges it again. That has to happen after the host's write lock is released, or a source's interceptor waiting for its own request can hang (see `intercept`), the Android user agent attempt then has to compare with the new clearance instead of the old one, and requests that wait for the solve must not each solve it again when the clearance turns out to be bad.
+- **Upstream:** not fixed; Komikku has the same code and the same entry, and Animiru's `animiru-new-main` removes the clearance after any failed solve.
+
 ## The player gets every pause and unpause from mpv twice
 
 - **Severity:** minor (one extra Rich Presence update per pause or unpause)
