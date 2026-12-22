@@ -27,6 +27,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.presentation.core.components.WheelTextPicker
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -47,6 +48,9 @@ object PlayerSettingsGesturesScreen : SearchableSettings {
             getSlidersGroup(gesturePreferences = gesturePreferences),
             getSeekingGroup(gesturePreferences = gesturePreferences),
             getDoubleTapGroup(gesturePreferences = gesturePreferences),
+            // ANK -->
+            getLongPressGroup(gesturePreferences = gesturePreferences),
+            // ANK <--
             getMediaControlsGroup(gesturePreferences = gesturePreferences),
         )
     }
@@ -176,6 +180,22 @@ object PlayerSettingsGesturesScreen : SearchableSettings {
             ),
         )
     }
+
+    // ANK -->
+    @Composable
+    private fun getLongPressGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
+        return Preference.PreferenceGroup(
+            title = stringResource(AMR.strings.pref_category_long_press),
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = gesturePreferences.longPressMenu(),
+                    title = stringResource(AMR.strings.pref_long_press_menu),
+                    subtitle = stringResource(AMR.strings.pref_long_press_menu_summary),
+                ),
+            ),
+        )
+    }
+    // ANK <--
 
     @Composable
     private fun getMediaControlsGroup(gesturePreferences: GesturePreferences): Preference.PreferenceGroup {
