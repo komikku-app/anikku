@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.export
 
 import android.content.Context
 import android.net.Uri
+import com.hippo.unifile.UniFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.manga.model.Manga
@@ -22,7 +23,10 @@ object LibraryExporter {
         onExportComplete: () -> Unit,
     ) {
         withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+            // ANK -->
+            // Unlike ContentResolver, UniFile truncates the file when an older, longer export is picked to be replaced
+            UniFile.fromUri(context, uri)?.openOutputStream()?.use { outputStream ->
+                // ANK <--
                 val csvData = generateCsvData(favorites, options)
                 outputStream.write(csvData.toByteArray())
             }

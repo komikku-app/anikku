@@ -272,7 +272,10 @@ class EnhancedFilePrinter internal constructor(
          */
         fun open(file: UniFile): Boolean {
             return try {
-                bufferedWriter = file.openOutputStream().bufferedWriter()
+                // ANK -->
+                // The log is daily, so after an app restart this reopens the file of the earlier runs of today
+                bufferedWriter = file.openOutputStream(true).bufferedWriter()
+                // ANK <--
                 lastFileName = file.name
                 this.file = file
                 true

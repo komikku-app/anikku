@@ -97,7 +97,10 @@ class ImageSaver(
 
         try {
             data().use { input ->
-                context.contentResolver.openOutputStream(picture, "w").use { output ->
+                // ANK -->
+                // The picture may be an older one of the same name. Since Android 10 "w" doesn't truncate it.
+                context.contentResolver.openOutputStream(picture, "wt").use { output ->
+                    // ANK <--
                     input.copyTo(output!!)
                 }
             }
