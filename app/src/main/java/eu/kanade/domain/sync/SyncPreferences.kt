@@ -135,6 +135,12 @@ class SyncPreferences(
     // KMK <--
 
     // ANK -->
+    /** Every saved secret with the settings that decide which server and account it's used for. */
+    fun serverSettingsBySecret() = mapOf(
+        clientAPIKey() to listOf(clientHost()),
+        webDavPassword() to listOf(webDavUrl(), webDavUsername()),
+    )
+
     companion object {
         private const val CLIENT_API_KEY = "connection_sync_client_api_key"
         private const val WEBDAV_PASSWORD = "connection_webdav_password"

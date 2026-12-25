@@ -104,6 +104,46 @@ class PrivateKeysBackupTest {
     }
 
     @ParameterizedTest
+    @MethodSource("serverSettings")
+    fun `restoring another server without its secret clears the current one`(setting: String, secret: String) =
+        runTest {
+            restoreBackup(listOf(preference(setting, "new")), mapOf(setting to "current", secret to "secret")) shouldBe
+                mapOf(setting to "new")
+        }
+
+    @ParameterizedTest
+    @MethodSource("serverSettings")
+    fun `restoring another server with its secret replaces the current one`(setting: String, secret: String) =
+        runTest {
+            val current = mapOf(setting to "current", secret to "secret")
+            val restored = mapOf(setting to "new", secret to "new secret")
+
+            restoreBackup(listOf(preference(setting, "new"), preference(secret, "new secret")), current) shouldBe
+                restored
+            // From before the secret became private
+            val legacyKey = secret.removePrefix("__PRIVATE_")
+            restoreBackup(listOf(preference(setting, "new"), preference(legacyKey, "new secret")), current) shouldBe
+                restored
+        }
+
+    @ParameterizedTest
+    @MethodSource("serverSettings")
+    fun `restoring the same server or none keeps the current secret`(setting: String, secret: String) = runTest {
+        val current = mapOf(setting to "current", secret to "secret")
+
+        restoreBackup(listOf(preference(setting, "current")), current) shouldBe current
+        restoreBackup(listOf(other), current) shouldBe current + ("other" to "value")
+    }
+
+    @Test
+    fun `restoring the default SyncYomi server explicitly keeps the API key`() = runTest {
+        val host = "connection_sync_client_host" to "https://sync.tachiyomi.org"
+        val apiKey = "__PRIVATE_connection_sync_client_api_key" to "api key"
+
+        restoreBackup(listOf(preference(host.first, host.second)), mapOf(apiKey)) shouldBe mapOf(host, apiKey)
+    }
+
+    @ParameterizedTest
     @MethodSource("keys")
     fun `sync moves the remote secret to the private key`(legacyKey: String, privateKey: String) {
         sync(local = listOf(other), remote = listOf(preference(legacyKey, "legacy")), includePrivate = true)
@@ -124,7 +164,10 @@ class PrivateKeysBackupTest {
         return PreferenceBackupCreator(mockk(), preferenceStore).createApp(includePrivate)
     }
 
-    private suspend fun restoreBackup(preferences: List<BackupPreference>): Map<String, String> {
+    private suspend fun restoreBackup(
+        preferences: List<BackupPreference>,
+        current: Map<String, String> = emptyMap(),
+    ): Map<String, String> {
         mockkObject(LibraryUpdateJob.Companion, BackupCreateJob.Companion, AppUpdateJob.Companion)
         every { LibraryUpdateJob.setupTask(any(), any()) } just runs
         every { BackupCreateJob.setupTask(any(), any()) } just runs
@@ -132,13 +175,13 @@ class PrivateKeysBackupTest {
 
         val strings = mutableMapOf<String, InMemoryPreference<String>>()
         val preferenceStore = mockk<PreferenceStore> {
-            every { getAll() } returns emptyMap<String, Any>()
+            every { getAll() } returns current
             every { getString(any(), any()) } answers {
-                strings.getOrPut(firstArg()) { InMemoryPreference(firstArg(), null, secondArg()) }
+                strings.getOrPut(firstArg()) { InMemoryPreference(firstArg(), current[firstArg()], secondArg()) }
             }
         }
         PreferenceRestorer(mockk(), mockk(), preferenceStore).restoreApp(preferences, null)
-        return strings.filterValues { it.isSet() }.mapValues { it.value.get() }
+        return current - strings.keys + strings.filterValues { it.isSet() }.mapValues { it.value.get() }
     }
 
     private fun sync(
@@ -170,6 +213,13 @@ class PrivateKeysBackupTest {
     }
 
     companion object {
+        @JvmStatic
+        fun serverSettings() = listOf(
+            arguments("connection_sync_client_host", "__PRIVATE_connection_sync_client_api_key"),
+            arguments("connection_webdav_url", "__PRIVATE_connection_webdav_password"),
+            arguments("connection_webdav_username", "__PRIVATE_connection_webdav_password"),
+        )
+
         @JvmStatic
         fun keys() = listOf(
             arguments("discord_accounts", "__PRIVATE_discord_accounts"),
