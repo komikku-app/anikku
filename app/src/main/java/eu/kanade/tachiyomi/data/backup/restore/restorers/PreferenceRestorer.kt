@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import android.content.Context
+import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -11,7 +12,7 @@ import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.LongPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringPreferenceValue
 import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
-import eu.kanade.tachiyomi.data.backup.models.withPrivateDiscordAccounts
+import eu.kanade.tachiyomi.data.backup.models.withPrivateKeys
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.updater.AppUpdateJob
 import eu.kanade.tachiyomi.source.sourcePreferences
@@ -35,10 +36,12 @@ class PreferenceRestorer(
         preferences: List<BackupPreference>,
         backupCategories: List<BackupCategory>?,
     ) {
+        // ANK -->
+        val preferences = preferences.withPrivateKeys()
+        clearSecretsOfReplacedServers(preferences)
+        // ANK <--
         restorePreferences(
-            // ANK -->
-            preferences.withPrivateDiscordAccounts(),
-            // ANK <--
+            preferences,
             preferenceStore,
             backupCategories,
         )
@@ -49,6 +52,25 @@ class PreferenceRestorer(
         AppUpdateJob.setupTask(context)
         // KMK <--
     }
+
+    // ANK -->
+    /**
+     * Clears the sync password or API key when [toRestore] switches to another server or account without having a
+     * secret for it, so that the current one isn't sent there. Has to run before the new server is stored.
+     */
+    private fun clearSecretsOfReplacedServers(toRestore: List<BackupPreference>) {
+        val valuesByKey = toRestore.associate { it.key to it.value }
+        SyncPreferences(preferenceStore).serverSettingsBySecret().forEach { (secret, serverSettings) ->
+            if (secret.key() in valuesByKey) return@forEach
+
+            val isReplaced = serverSettings.any { setting ->
+                val newValue = valuesByKey[setting.key()] as? StringPreferenceValue
+                newValue != null && newValue.value != setting.get()
+            }
+            if (isReplaced) secret.delete()
+        }
+    }
+    // ANK <--
 
     suspend fun restoreSource(preferences: List<BackupSourcePreferences>) {
         preferences.forEach {

@@ -16,6 +16,7 @@ val migrations: List<Migration>
         EpisodeSortingFlagsMigration(),
         SyncPrefKeyMigration(),
         DiscordAccountsPrivateKeyMigration(),
+        SyncCredentialsPrivateKeyMigration(),
         // ANK <--
         // AM -->
         SubtitleAssEnumMigration(),
