@@ -58,8 +58,18 @@ class SyncCredentialsPrivateKeyMigrationTest {
     }
 
     @Test
-    fun `keeps the new value when the new key is already filled`() = runTest {
-        store("connection_webdav_password", "old")
+    fun `keeps the secret of this device over one that was synced from another device`() = runTest {
+        store("connection_webdav_password", "this device")
+        store("__PRIVATE_connection_webdav_password", "other device")
+
+        migrate() shouldBe true
+
+        stored() shouldBe mapOf("__PRIVATE_connection_webdav_password" to "this device")
+    }
+
+    @Test
+    fun `an empty old value doesn't replace a filled new one`() = runTest {
+        store("connection_webdav_password", "")
         store("__PRIVATE_connection_webdav_password", "new")
 
         migrate() shouldBe true
