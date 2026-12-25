@@ -36,9 +36,14 @@ actual class LocalCoverManager(
             return null
         }
 
+        // KMK -->
+        // Read it all before the cover is opened, which empties it: the image picked can be the cover itself
+        val image = inputStream.use { it.readBytes() }
+        // KMK <--
+
         val targetFile = find(manga.url) ?: directory.createFile(DEFAULT_COVER_NAME)!!
 
-        inputStream.use { input ->
+        /* KMK --> */ image.inputStream() /* KMK <-- */.use { input ->
             targetFile.openOutputStream().use { output ->
                 input.copyTo(output)
             }
