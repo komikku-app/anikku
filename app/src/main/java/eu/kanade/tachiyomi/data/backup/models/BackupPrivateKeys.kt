@@ -11,26 +11,26 @@ private val privateKeysByLegacyKey = SyncPreferences.privateKeysByLegacyKey +
 
 /**
  * Moves secrets, like login tokens and passwords, from the plain keys used by older versions to the private ones.
- * A value that is already under the private key wins over the old ones, unless it's empty.
+ * A value that is already under the private key wins over the old one, unless it's empty.
+ *
+ * Secrets under [SyncPreferences.obsoleteSecretKeys] are always dropped.
  *
  * @param keepLegacy false to drop the old values instead of moving them.
  */
 fun List<BackupPreference>.withPrivateKeys(keepLegacy: Boolean = true): List<BackupPreference> {
-    val (legacy, others) = partition { it.key in privateKeysByLegacyKey }
-    if (!keepLegacy || legacy.isEmpty()) return others
+    val (legacy, others) = filterNot { it.key in SyncPreferences.obsoleteSecretKeys }
+        .partition { it.key in privateKeysByLegacyKey }
+    if (!keepLegacy) return others
 
-    val legacyByKey = legacy.associateBy { it.key }
-    val chosenByKey = privateKeysByLegacyKey.entries
-        // The old keys of each private key stay in the order of the map, so that the newest of them wins
-        .groupBy(keySelector = { it.value }, valueTransform = { it.key })
-        .mapNotNull { (privateKey, legacyKeys) ->
-            val candidates = others.filter { it.key == privateKey } +
-                legacyKeys.mapNotNull { legacyByKey[it]?.copy(key = privateKey) }
-            candidates.firstOrNull { !it.isEmpty() } ?: candidates.firstOrNull()
+    return legacy.fold(others) { preferences, old ->
+        val moved = old.copy(key = privateKeysByLegacyKey.getValue(old.key))
+        val current = preferences.find { it.key == moved.key }
+        when {
+            current == null -> preferences + moved
+            current.isEmpty() -> preferences - current + moved
+            else -> preferences
         }
-        .associateByTo(mutableMapOf()) { it.key }
-    return others.mapNotNull { pref -> if (pref.key in chosenByKey) chosenByKey.remove(pref.key) else pref } +
-        chosenByKey.values
+    }
 }
 
 /** An empty value, like a password field that was confirmed while it looked empty, mustn't hide a filled one. */

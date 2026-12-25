@@ -78,17 +78,14 @@ class SyncCredentialsPrivateKeyMigrationTest {
     }
 
     @Test
-    fun `cleans up the keys of an older backup that was restored after they were renamed`() = runTest {
+    fun `deletes the secrets of a restored backup from before 0_2_0`() = runTest {
         store("webdav_password", "older")
         store("connection_webdav_password", "newer")
         store("sync_client_api_key", "api key")
 
         migrate() shouldBe true
 
-        stored() shouldBe mapOf(
-            "__PRIVATE_connection_webdav_password" to "newer",
-            "__PRIVATE_connection_sync_client_api_key" to "api key",
-        )
+        stored() shouldBe mapOf("__PRIVATE_connection_webdav_password" to "newer")
     }
 
     @Test

@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.core.common.preference.InMemoryPreferenceStore.InMemoryPreference
 import tachiyomi.core.common.preference.PreferenceStore
 
@@ -90,18 +91,16 @@ class PrivateKeysBackupTest {
             mapOf(privateKey to "private")
     }
 
-    @Test
-    fun `an empty old key doesn't hide an older filled one`() = runTest {
-        restoreBackup(
-            listOf(preference("webdav_password", "older"), preference("connection_webdav_password", "")),
-        ) shouldBe mapOf("__PRIVATE_connection_webdav_password" to "older")
-    }
+    /** The server address from that time isn't restored, so the secret would go to another server. */
+    @ParameterizedTest
+    @ValueSource(strings = ["sync_client_api_key", "webdav_password"])
+    fun `secrets from before 0_2_0 are dropped`(obsoleteKey: String) = runTest {
+        val obsolete = preference(obsoleteKey, "obsolete")
 
-    @Test
-    fun `restoring a backup with two old keys keeps the newest one`() = runTest {
-        restoreBackup(
-            listOf(preference("webdav_password", "older"), preference("connection_webdav_password", "newer")),
-        ) shouldBe mapOf("__PRIVATE_connection_webdav_password" to "newer")
+        restoreBackup(listOf(obsolete, other)) shouldBe mapOf("other" to "value")
+        createBackup(listOf(obsolete, other), includePrivate = true) shouldBe listOf(other)
+        sync(local = listOf(other), remote = listOf(obsolete), includePrivate = true) shouldBe listOf(other)
+        sync(local = listOf(other), remote = listOf(obsolete), includePrivate = false) shouldBe listOf(other)
     }
 
     @ParameterizedTest
@@ -175,9 +174,7 @@ class PrivateKeysBackupTest {
         fun keys() = listOf(
             arguments("discord_accounts", "__PRIVATE_discord_accounts"),
             arguments("connection_sync_client_api_key", "__PRIVATE_connection_sync_client_api_key"),
-            arguments("sync_client_api_key", "__PRIVATE_connection_sync_client_api_key"),
             arguments("connection_webdav_password", "__PRIVATE_connection_webdav_password"),
-            arguments("webdav_password", "__PRIVATE_connection_webdav_password"),
         )
     }
 }

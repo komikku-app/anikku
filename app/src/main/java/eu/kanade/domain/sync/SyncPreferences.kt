@@ -140,16 +140,20 @@ class SyncPreferences(
         private const val WEBDAV_PASSWORD = "connection_webdav_password"
 
         /**
-         * Keys of [clientAPIKey] and [webDavPassword] before they became private, newest first, with the key that
-         * replaced each of them. Older installs, backups and sync data still have them.
+         * Keys of [clientAPIKey] and [webDavPassword] before they became private, with the key that replaced each of
+         * them. Older installs, backups and sync data still have them.
          */
         val privateKeysByLegacyKey = mapOf(
             CLIENT_API_KEY to Preference.privateKey(CLIENT_API_KEY),
             WEBDAV_PASSWORD to Preference.privateKey(WEBDAV_PASSWORD),
-            // Before SyncPrefKeyMigration
-            "sync_client_api_key" to Preference.privateKey(CLIENT_API_KEY),
-            "webdav_password" to Preference.privateKey(WEBDAV_PASSWORD),
         )
+
+        /**
+         * Keys of the same secrets before 0.2.0, which backups and sync data can still have. They are dropped instead
+         * of moved: the server address and username from that time aren't read anymore, so the secret would be sent to
+         * whichever server is set now, or to the default one.
+         */
+        val obsoleteSecretKeys = setOf("sync_client_api_key", "webdav_password")
     }
     // ANK <--
 }
