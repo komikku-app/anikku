@@ -84,7 +84,6 @@ import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.manga.interactor.GetFavorites
-import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.storage.service.StorageManager.Companion.allowAccessStorage
 import tachiyomi.domain.storage.service.StorageManager.Companion.directoryAccessible
 import tachiyomi.domain.storage.service.StoragePreferences
@@ -398,10 +397,6 @@ object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val getFavorites = remember { Injekt.get<GetFavorites>() }
-        var favorites by remember { mutableStateOf<List<Manga>>(emptyList()) }
-        LaunchedEffect(Unit) {
-            favorites = getFavorites.await()
-        }
 
         val saveFileLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("text/csv"),
@@ -414,7 +409,11 @@ object SettingsDataScreen : SearchableSettings {
                         LibraryExporter.exportToCsv(
                             context = context,
                             uri = it,
-                            favorites = favorites,
+                            // ANK -->
+                            // Read now: a list loaded with the screen would still be empty if the activity was recreated
+                            // while the file picker was open
+                            favorites = getFavorites.await(),
+                            // ANK <--
                             options = exportOptions,
                             onExportComplete = {
                                 scope.launch(Dispatchers.Main) {
