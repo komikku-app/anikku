@@ -244,4 +244,7 @@
     <string name="pref_sync_anime_on_add_description">Автоматически получает метаданные и список эпизодов нового аниме при добавлении его в библиотеку</string>
     <string name="migrationConfigScreen.hideWithoutUpdatesSubtitle.Episodes">Показывать запись только если у найденного совпадения есть дополнительные эпизоды</string>
     <string name="migrationConfigScreen.prioritizeByChaptersTitle.Episodes">Сопоставлять по номеру эпизода</string>
+    <string name="ext_torrent_short">Торрент</string>
+    <string name="ext_info_type">Тип</string>
+    <string name="torrentserver_not_responding">Торрент сервер не отвечает</string>
 </resources>
