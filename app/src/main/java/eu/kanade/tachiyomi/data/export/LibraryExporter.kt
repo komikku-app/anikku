@@ -6,6 +6,7 @@ import com.hippo.unifile.UniFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.manga.model.Manga
+import java.io.IOException
 
 object LibraryExporter {
 
@@ -25,7 +26,8 @@ object LibraryExporter {
         withContext(Dispatchers.IO) {
             // ANK -->
             // Unlike ContentResolver, UniFile truncates the file when an older, longer export is picked to be replaced
-            UniFile.fromUri(context, uri)?.openOutputStream()?.use { outputStream ->
+            val file = UniFile.fromUri(context, uri) ?: throw IOException("Can't write to $uri")
+            file.openOutputStream().use { outputStream ->
                 // ANK <--
                 val csvData = generateCsvData(favorites, options)
                 outputStream.write(csvData.toByteArray())
