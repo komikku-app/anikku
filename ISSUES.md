@@ -75,10 +75,14 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 
 - **Severity:** minor (only while a Cloudflare solve or the WebView screen is open, and the other app gains only Anikku's network identity)
 - **Where:** `TunnelServer` in `core/common/src/main/kotlin/eu/kanade/tachiyomi/network/WebViewProxy.kt`.
-- **What happens:** while `WebViewProxy` is held, `TunnelServer` listens on a random port of `127.0.0.1` and accepts a `CONNECT` to any host and port off the device from any local client, with no authentication. Targets on the device (loopback, link-local and multicast addresses) are refused, so it can't be used to reach other apps' local servers. Another app on the device that finds the port can relay its own connections through Anikku. It needs the `INTERNET` permission to reach the port at all, so it can't do anything it couldn't do directly, except that its traffic leaves as Anikku's: per-app firewall, VPN or data-saver rules meant for it apply Anikku's instead.
+- **What happens:** while `WebViewProxy` is held, `TunnelServer` listens on a random port of `127.0.0.1` and accepts a `CONNECT` to nearly any host and port from any local client, with no authentication. Loopback, link-local and multicast targets are refused, and at most 128 connections are open at a time, so it can't use up Anikku's threads and file descriptors. Another app on the device that finds the port can relay its own connections through Anikku, to the internet, to servers on the local network and to servers on the device's own network address. Its traffic then leaves as Anikku's: per-app firewall, VPN or data-saver rules meant for it apply Anikku's instead.
 - **How to hit it:** open a source's site in WebView, find the listening port (for example by trying the ports of `127.0.0.1`), and send it `CONNECT example.com:443`.
-- **Fix:** no simple one. A `Proxy-Authorization` secret would need every WebView of the app, including ones extensions create, to answer the proxy's challenge. Accepting only `CONNECT` to port 443 would narrow what can be relayed, but would also break HTTPS sites on other ports in the WebView screen while the proxy is on.
-- **Upstream:** not applicable; the proxy is Anikku's own (it keeps Cloudflare clearances working, see issue #375), and no upstream has one.
+- **Why it isn't fixed:** decided in Komikku, which has the same proxy, on 2026-12-21 and again on 2026-12-26 (review of komikku-app/komikku#2127). An app needs the `INTERNET` permission to reach the port at all, so it can already make every one of these connections directly and gains only Anikku's network identity. Each way to close it breaks something users need, while the proxy is on:
+  - Refusing local addresses, the device's own included: self-hosted servers there stop loading in the WebView screen.
+  - Accepting only `CONNECT` to port 443: HTTPS sites on other ports stop loading in the WebView screen.
+  - Asking for a `Proxy-Authorization` secret: every WebView of the app has to answer the proxy's challenge, and ones that extensions create don't, so their HTTPS pages fail.
+- **Fix:** none planned, for the reasons above. The connection limit stays: it stops another app from crashing Anikku, and normal use stays well below it.
+- **Upstream:** not fixed; Komikku ported the proxy from Anikku (komikku-app/anikku#376, for komikku-app/anikku#375) and keeps it open for the same reasons. Mihon, Animiru and Aniyomi have no such proxy.
 
 ## Cookies removed with `AndroidCookieJar.remove` come back if the app is killed right after
 
