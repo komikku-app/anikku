@@ -108,6 +108,9 @@ fun GestureHandler(
     val seekGesture by gesturePreferences.gestureHorizontalSeek().collectAsState()
     val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
     val showSeekbar by gesturePreferences.showSeekBar().collectAsState()
+    // ANK -->
+    val longPressMenu by gesturePreferences.longPressMenu().collectAsState()
+    // ANK <--
     var isLongPressing by remember { mutableStateOf(false) }
     val currentVolume by viewModel.currentVolume.collectAsState()
     val currentMPVVolume by viewModel.mpv.propFlow<Int>("volume").collectAsState()
@@ -169,7 +172,7 @@ fun GestureHandler(
                         interactionSource.emit(PressInteraction.Release(press))
                     },
                     onLongPress = {
-                        if (areControlsLocked) return@detectTapGestures
+                        if (areControlsLocked /* ANK --> */ || !longPressMenu /* ANK <-- */) return@detectTapGestures
                         if (!isLongPressing) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             isLongPressing = true
