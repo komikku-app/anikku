@@ -23,6 +23,7 @@
 package eu.kanade.tachiyomi.ui.player
 
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.app.PictureInPictureParams
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -58,6 +59,7 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.media.AudioAttributesCompat
@@ -128,6 +130,10 @@ class PlayerActivity : BaseActivity() {
     private val windowInsetsController by lazy { WindowCompat.getInsetsController(window, window.decorView) }
     private val audioManager by lazy { getSystemService(AUDIO_SERVICE) as AudioManager }
     private val inputMethodManager by lazy { getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager }
+
+    // ANK -->
+    private val keyguardManager by lazy { getSystemService(KEYGUARD_SERVICE) as KeyguardManager }
+    // ANK <--
 
     private var mediaSession: MediaSession? = null
     private val gesturePreferences: GesturePreferences = Injekt.get()
@@ -473,8 +479,8 @@ class PlayerActivity : BaseActivity() {
         }
 
         // ANK -->
-        // When the screen turns off, picture-in-picture is stopped but keeps playing
-        if (!isInPictureInPictureMode || powerManager.isInteractive) {
+        // When the screen turns off or the device locks, picture-in-picture is stopped but keeps playing
+        if (!isInPictureInPictureMode || (powerManager.isInteractive && !keyguardManager.isKeyguardLocked)) {
             updateDiscordRPC(exitingPlayer = true)
         }
         // ANK <--
@@ -810,6 +816,12 @@ class PlayerActivity : BaseActivity() {
                 unregisterReceiver(pipReceiver)
                 pipReceiver = null
             }
+            // ANK -->
+            // The picture-in-picture window was closed: Android stops the player first, then takes it out of
+            // picture-in-picture, and it kept playing unseen. Expanding the window takes it out while it shows.
+            // The screen turning off, a lock screen or a screen saver stop it but leave it in picture-in-picture.
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !isFinishing) finishAndRemoveTask()
+            // ANK <--
         } else {
             setPictureInPictureParams(createPipParams())
             viewModel.hideControls()
