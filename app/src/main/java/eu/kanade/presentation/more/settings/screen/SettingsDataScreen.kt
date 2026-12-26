@@ -70,8 +70,10 @@ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.ui.storage.StorageScreen
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
+import exh.log.xLogE
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -82,7 +84,6 @@ import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.manga.interactor.GetFavorites
-import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.storage.service.StorageManager.Companion.allowAccessStorage
 import tachiyomi.domain.storage.service.StorageManager.Companion.directoryAccessible
 import tachiyomi.domain.storage.service.StoragePreferences
@@ -396,27 +397,39 @@ object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val getFavorites = remember { Injekt.get<GetFavorites>() }
-        var favorites by remember { mutableStateOf<List<Manga>>(emptyList()) }
-        LaunchedEffect(Unit) {
-            favorites = getFavorites.await()
-        }
 
         val saveFileLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("text/csv"),
         ) { uri ->
             uri?.let {
                 scope.launch {
-                    LibraryExporter.exportToCsv(
-                        context = context,
-                        uri = it,
-                        favorites = favorites,
-                        options = exportOptions,
-                        onExportComplete = {
-                            scope.launch(Dispatchers.Main) {
-                                context.toast(AMR.strings.library_exported)
-                            }
-                        },
-                    )
+                    // ANK -->
+                    try {
+                        // ANK <--
+                        LibraryExporter.exportToCsv(
+                            context = context,
+                            uri = it,
+                            // ANK -->
+                            // Read now: a list loaded with the screen would still be empty if the activity was recreated
+                            // while the file picker was open
+                            favorites = getFavorites.await(),
+                            // ANK <--
+                            options = exportOptions,
+                            onExportComplete = {
+                                scope.launch(Dispatchers.Main) {
+                                    context.toast(AMR.strings.library_exported)
+                                }
+                            },
+                        )
+                        // ANK -->
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // The storage can be full, or its provider can refuse to replace the file
+                        xLogE("Couldn't export the library", e)
+                        context.toast(AMR.strings.library_export_failed)
+                    }
+                    // ANK <--
                 }
             }
         }
