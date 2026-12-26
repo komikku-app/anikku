@@ -244,4 +244,9 @@
     <string name="action_filter_unfinished_episode">অসম্পূৰ্ণ খণ্ড</string>
     <string name="pref_sync_anime_on_add">লাইব্ৰেৰীত যোগ কৰাৰ সময়ত এনিমে ছিংক কৰক</string>
     <string name="pref_sync_anime_on_add_description">লাইব্ৰেৰীত নতুন এনিমে যোগ কৰাৰ সময়ত ইয়াৰ মেটাডাটা আৰু খণ্ডৰ তালিকা স্বয়ংক্ৰিয়ভাৱে সংগ্ৰহ কৰক</string>
+    <string name="torrentserver_not_responding">টৰেণ্ট ছাৰ্ভাৰে সঁহাৰি দিয়া নাই</string>
+    <string name="ext_torrent_short">টৰেণ্ট</string>
+    <string name="ext_info_type">প্ৰকাৰ</string>
+    <string name="discord_rpc_login_rejected">ৰিচ প্ৰেজেন্স বন্ধ হৈছে। অনুগ্ৰহ কৰি Discord-ত পুনৰ লগ ইন কৰক</string>
+    <string name="discord_rpc_connection_refused">ৰিচ প্ৰেজেন্স বন্ধ হৈছে। Discord-এ সংযোগটো প্ৰত্যাখ্যান কৰিছে (%d)</string>
 </resources>
