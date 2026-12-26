@@ -47,10 +47,10 @@
     <string name="pref_discord_show_discord_button">Mostrar botón de Discord</string>
     <string name="pref_discord_show_discord_button_summary">Muestra un botón para unirse al servidor de Discord</string>
     <string name="install_amnis">Es necesario instalar Amnis Player</string>
-    <string name="pref_category_torrentserver">Preferencias del servidor Torrent</string>
-    <string name="pref_torrentserver_port">Puerto del Servidor Torrent</string>
+    <string name="pref_category_torrentserver">Preferencias de TorrentServer</string>
+    <string name="pref_torrentserver_port">Puerto de TorrentServer</string>
     <string name="torrentserver_is_running">El servidor Torrent se está ejecutando</string>
-    <string name="pref_torrent_trackers">Rastreadores torrent</string>
+    <string name="pref_torrent_trackers">Trackers de torrents</string>
     <string name="pref_reset_torrent_trackers_string">Restablecer rastreadores predeterminados</string>
     <string name="flare_solver_user_agent_update_success">FlareSolverr está funcionando. El agente de usuario se actualizó. Reinicie la aplicación</string>
     <string name="flare_solver_update_user_agent_failed">FlareSolverr no está funcionando. El agente de usuario no se actualizó. Verifique la configuración</string>
