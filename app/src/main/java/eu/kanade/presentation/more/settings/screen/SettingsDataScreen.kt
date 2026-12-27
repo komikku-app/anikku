@@ -404,7 +404,9 @@ object SettingsDataScreen : SearchableSettings {
         val getFavorites = remember { Injekt.get<GetFavorites>() }
 
         val saveFileLauncher = rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.CreateDocument("text/csv"),
+            // ANK -->
+            contract = CreateCsvDocument,
+            // ANK <--
         ) { uri ->
             uri?.let {
                 scope.launch {
@@ -460,6 +462,18 @@ object SettingsDataScreen : SearchableSettings {
             ),
         )
     }
+
+    // ANK -->
+    /**
+     * The file picker only lets a file be replaced when its type is one that was asked for, and Android gives a .csv
+     * file the older "text/comma-separated-values": without it, an earlier export is greyed out.
+     */
+    private object CreateCsvDocument : ActivityResultContracts.CreateDocument("text/csv") {
+        override fun createIntent(context: Context, input: String): Intent =
+            super.createIntent(context, input)
+                .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/csv", "text/comma-separated-values"))
+    }
+    // ANK <--
 
     // KMK -->
     private val exportOptionsSaver = listSaver<ExportOptions, Boolean>(
