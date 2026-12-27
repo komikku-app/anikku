@@ -245,6 +245,6 @@
     <string name="ext_torrent_short">Torrent</string>
     <string name="ext_info_type">Typ</string>
     <string name="torrentserver_not_responding">Torrent Server svarar inte</string>
-    <string name="discord_rpc_login_rejected">Rich Presence stoppades. Logga in på Discord igen</string>
-    <string name="discord_rpc_connection_refused">Rich Presence stoppades. Discord nekade anslutningen (%d)</string>
+    <string name="discord_rpc_login_rejected">Rich Presence har stoppats. Vänligen logga in på Discord igen.</string>
+    <string name="discord_rpc_connection_refused">Rich Presence har stoppats. Discord nekade anslutningen (%d)</string>
 </resources>
