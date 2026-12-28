@@ -467,6 +467,10 @@ private fun computeGridScrollRange(state: LazyGridState, columnCount: Int): Int 
 fun IrregularVerticalGridFastScroller(
     state: LazyGridState,
     modifier: Modifier = Modifier,
+    // ANK -->
+    multiColumn: Boolean = false,
+    listSettings: Any? = null,
+    // ANK <--
     thumbAllowed: () -> Boolean = { true },
     thumbColor: Color = MaterialTheme.colorScheme.primary,
     topContentPadding: Dp = Dp.Hairline,
@@ -474,7 +478,7 @@ fun IrregularVerticalGridFastScroller(
     endContentPadding: Dp = Dp.Hairline,
     content: @Composable () -> Unit,
 ) {
-    val estimator = remember { LazyGridScrollEstimator() }
+    val estimator = /* ANK --> */ remember(multiColumn) { LazyGridScrollEstimator(multiColumn) } /* ANK <-- */
     val density = LocalDensity.current
     val topPx = with(density) { topContentPadding.toPx() }
     val bottomPx = with(density) { bottomContentPadding.toPx() }
@@ -498,7 +502,7 @@ fun IrregularVerticalGridFastScroller(
 
     fun currentFraction(): Float {
         val info = state.layoutInfo
-        estimator.update(info)
+        estimator.update(info/* ANK --> */, listSettings/* ANK <-- */)
         return when {
             !state.canScrollBackward -> 0f
             !state.canScrollForward -> 1f
@@ -534,10 +538,23 @@ fun IrregularVerticalGridFastScroller(
 
     val draggableState = rememberDraggableState { delta ->
         val info = state.layoutInfo
-        estimator.update(info)
+        estimator.update(info/* ANK --> */, listSettings/* ANK <-- */)
         dragFraction = (dragFraction + delta / trackPx()).coerceIn(0f, 1f)
         val target = dragFraction * estimator.rangePx(info)
-        state.dispatchRawDelta(target - estimator.scrolledPx(info))
+        // ANK -->
+        // Jump to the target instead of scrolling there: scrolling measures every row on the way in one
+        // frame, which freezes the app on a long list
+        when {
+            info.totalItemsCount == 0 -> {}
+            // The heights of unseen rows are only estimated, so make sure both ends can be reached
+            dragFraction <= 0f -> state.requestScrollToItem(0)
+            dragFraction >= 1f -> state.requestScrollToItem(info.totalItemsCount - 1)
+            else -> {
+                val (index, offset) = estimator.itemAt(target, info)
+                state.requestScrollToItem(index, offset)
+            }
+        }
+        // ANK <--
     }
 
     Box(modifier) {
@@ -575,9 +592,18 @@ fun IrregularVerticalGridFastScroller(
     }
 }
 
-private class LazyGridScrollEstimator {
+private class LazyGridScrollEstimator(
+    // ANK -->
+    /** Whether the items which weren't shown yet share their rows, instead of each taking the full width. */
+    private val multiColumn: Boolean,
+    // ANK <--
+) {
     private data class Row(
         val firstIndex: Int,
+        // ANK -->
+        val firstKey: Any,
+        val itemCount: Int,
+        // ANK <--
         val height: Int,
         val exact: Boolean,
         val type: Any?,
@@ -586,7 +612,11 @@ private class LazyGridScrollEstimator {
     private val rows = HashMap<Int, Row>()
     private var totalItems = -1
 
-    fun update(info: LazyGridLayoutInfo) {
+    // ANK -->
+    private var listSettings: Any? = null
+    // ANK <--
+
+    fun update(info: LazyGridLayoutInfo/* ANK --> */, listSettings: Any?/* ANK <-- */) {
         val visibleRows = info.visibleItemsInfo.groupBy { it.row }
 
         val layoutChanged = info.totalItemsCount != totalItems ||
@@ -599,9 +629,24 @@ private class LazyGridScrollEstimator {
             totalItems = info.totalItemsCount
         }
 
+        // ANK -->
+        // Sorting the list or changing what its items show keeps the count and the indices, but not the heights.
+        // The visible rows alone can't tell, as they may only be the ones above the list
+        val listChanged = listSettings != this.listSettings ||
+            visibleRows.any { (row, items) -> rows[row]?.let { it.firstKey != items.first().key } == true }
+        if (listChanged) {
+            rows.values.removeAll { !it.exact }
+            this.listSettings = listSettings
+        }
+        // ANK <--
+
         visibleRows.forEach { (row, items) ->
             rows[row] = Row(
                 firstIndex = items.first().index,
+                // ANK -->
+                firstKey = items.first().key,
+                itemCount = items.size,
+                // ANK <--
                 height = items.maxOf { it.size.height },
                 exact = items.any { (it.key as? String)?.startsWith(EXACT_HEIGHT_KEY_PREFIX) == true },
                 type = items.first().contentType,
@@ -630,6 +675,10 @@ private class LazyGridScrollEstimator {
         return when {
             sameCount > 0 -> sameSum.toFloat() / sameCount
             allCount > 0 -> allSum.toFloat() / allCount
+            // ANK -->
+            // Only the rows above the list were shown yet: guess from them, or dragging the thumb hardly scrolls
+            rows.isNotEmpty() -> rows.values.sumOf { it.height }.toFloat() / rows.size
+            // ANK <--
             else -> 1f
         }
     }
@@ -643,18 +692,56 @@ private class LazyGridScrollEstimator {
         return sum
     }
 
+    // ANK -->
+    // The visible rows can't tell: they may only be the full-width ones above the grid
+    private fun unseenItemsPerRow(info: LazyGridLayoutInfo): Int =
+        if (multiColumn) info.maxSpan.coerceAtLeast(1) else 1
+    // ANK <--
+
     private fun totalRows(info: LazyGridLayoutInfo): Int {
         val visible = info.visibleItemsInfo
         val last = visible.lastOrNull() ?: return 0
-        val perRow = visible.count { it.row == last.row }.coerceAtLeast(1)
+        val perRow = /* ANK --> */ unseenItemsPerRow(info) /* ANK <-- */
         val remaining = (info.totalItemsCount - last.index - 1).coerceAtLeast(0)
         return last.row + 1 + (remaining + perRow - 1) / perRow
     }
 
     fun scrolledPx(info: LazyGridLayoutInfo): Float {
         val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
-        return heightOfRows(first.row, info) + info.beforeContentPadding - first.offset.y
+        // ANK -->
+        // Item offsets don't include the content padding: the first item is at 0 when scrolled to the top
+        return heightOfRows(first.row, info) - first.offset.y
+        // ANK <--
     }
+
+    // ANK -->
+    /**
+     * The first item of the row at [scrolledPx], and how far that row is scrolled out at the top.
+     */
+    fun itemAt(scrolledPx: Float, info: LazyGridLayoutInfo): Pair<Int, Int> {
+        val fallback = estimateHeight(info.visibleItemsInfo.lastOrNull()?.contentType)
+        val perRow = unseenItemsPerRow(info)
+        val lastIndex = info.totalItemsCount - 1
+
+        var row = 0
+        var firstIndex = 0
+        var remaining = scrolledPx
+        while (true) {
+            val known = rows[row]
+            if (known != null) firstIndex = known.firstIndex
+
+            val height = (known?.height?.toFloat() ?: fallback) + info.mainAxisItemSpacing
+            val nextIndex = firstIndex + (known?.itemCount ?: perRow)
+            if (remaining < height || nextIndex > lastIndex) {
+                return firstIndex.coerceIn(0, lastIndex) to remaining.roundToInt().coerceAtLeast(0)
+            }
+
+            remaining -= height
+            firstIndex = nextIndex
+            row++
+        }
+    }
+    // ANK <--
 
     fun rangePx(info: LazyGridLayoutInfo): Float {
         val content = heightOfRows(totalRows(info), info) -
