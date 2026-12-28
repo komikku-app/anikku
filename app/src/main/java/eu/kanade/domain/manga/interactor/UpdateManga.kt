@@ -2,15 +2,23 @@ package eu.kanade.domain.manga.interactor
 
 import eu.kanade.domain.manga.model.hasCustomBackground
 import eu.kanade.domain.manga.model.hasCustomCover
+import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.source.model.SManga
+import exh.log.xLogE
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -40,6 +48,10 @@ class UpdateManga(
         // <-- AY
         libraryPreferences: LibraryPreferences = Injekt.get(),
         downloadManager: DownloadManager = Injekt.get(),
+        // ANK -->
+        chapterRepository: ChapterRepository = Injekt.get(),
+        sourceManager: SourceManager = Injekt.get(),
+        // ANK <--
     ): Boolean {
         val remoteTitle = try {
             remoteManga.title
@@ -95,6 +107,10 @@ class UpdateManga(
         val backgroundUrl = remoteManga.background_url?.takeIf { it.isNotEmpty() }
         // <-- AY
 
+        // ANK -->
+        val newFetchType = getNewFetchType(localManga, remoteManga, sourceManager)
+        // ANK <--
+
         val success = mangaRepository.update(
             MangaUpdate(
                 id = localManga.id,
@@ -113,14 +129,68 @@ class UpdateManga(
                 // <-- AY
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,
+                // ANK -->
+                fetchType = newFetchType,
+                // ANK <--
                 initialized = true,
             ),
         )
         if (success && title != null) {
             downloadManager.renameManga(localManga, title)
         }
+        // ANK -->
+        if (success && newFetchType == FetchType.Seasons) {
+            removeUnusedEpisodes(localManga, chapterRepository)
+        }
+        // ANK <--
         return success
     }
+
+    // ANK -->
+    /**
+     * Some sources only find out that an entry has seasons when they parse its details, so take
+     * [FetchType.Seasons] from there. [FetchType.Episodes] is also what a source which doesn't set the
+     * type returns, so it never replaces [FetchType.Seasons].
+     *
+     * It doesn't change unless the source really has seasons for it.
+     *
+     * @return the type to change to, or null to keep the current one.
+     */
+    private suspend fun getNewFetchType(
+        localManga: Manga,
+        remoteManga: SManga,
+        sourceManager: SourceManager,
+    ): FetchType? {
+        if (remoteManga.fetch_type != FetchType.Seasons || localManga.fetchType != FetchType.Episodes) return null
+        // A season gets its type from the season list of its parent, and may share the parent's details.
+        // Read it again: a library update may have just stored this one as a season of another entry
+        if (localManga.parentId != null || mangaRepository.getMangaById(localManga.id).parentId != null) return null
+
+        // Nothing changes the type back, so don't rely on the details alone
+        val seasons = try {
+            sourceManager.get(localManga.source)?.getSeasonList(localManga.toSManga()).orEmpty()
+        } catch (e: Throwable) {
+            // Only stop when this update is cancelled, not when a timeout of the extension throws the same exception
+            currentCoroutineContext().ensureActive()
+            xLogE("Failed to check the seasons of ${localManga.url}", e)
+            emptyList()
+        }
+        // An entry listed among the seasons is one of them itself, and would end up as its own parent
+        if (seasons.isEmpty() || seasons.any { it.url == localManga.url }) return null
+        return FetchType.Seasons
+    }
+
+    /**
+     * Remove the unused episodes of an entry which turned into one with seasons. It doesn't list its own episodes,
+     * but the updates and the start button still would.
+     */
+    private suspend fun removeUnusedEpisodes(manga: Manga, chapterRepository: ChapterRepository) {
+        val unusedIds = chapterRepository.getChapterByMangaId(manga.id).filterNot { it.isUsed() }.map { it.id }
+        if (unusedIds.isNotEmpty()) chapterRepository.removeChaptersWithIds(unusedIds)
+    }
+
+    private fun Chapter.isUsed() = read || bookmark || lastPageRead > 0L
+    // ANK <--
 
     suspend fun awaitUpdateFetchInterval(
         manga: Manga,

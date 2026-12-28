@@ -334,7 +334,10 @@ data class TrackInfoDialogHomeScreen(
                 // KMK <--
                 // AM -->
                 // Only show enhanced trackers for seasons for now
-                .filter { !isSeason || it.tracker is EnhancedTracker }
+                // ANK -->
+                // and those which tracked it before it turned into an entry with seasons
+                .filter { !isSeason || it.tracker is EnhancedTracker || it.track != null }
+            // ANK <--
             // <-- AM
         }
 
