@@ -154,3 +154,12 @@ Severity: **race** = only under a thread-timing window, **minor** = small user i
 - **How to hit it:** track an anime on Shikimori with v0.2.0, update, and tap the track's title to search again: nothing is selected.
 - **Fix:** compare the tracker's remote ID instead of the URL (pass the track's `remoteId` to `TrackerSearchScreen`), and set `tracking_url` from the remote track in `Shikimori.refresh` so stored links move to the new domain. Selecting the entry again also fixes that one track.
 - **Upstream:** not fixed; Komikku master and Animiru's `animiru-new-main` compare `tracking_url` the same way after the same domain change.
+
+## Refreshing an entry with seasons downloads the seasons' new episodes under the entry itself
+
+- **Severity:** minor (needs an option that is off by default, together with auto-download)
+- **Where:** `updateEpisodesFromSource` in `app/src/main/java/eu/kanade/tachiyomi/ui/manga/MangaScreenModel.kt`, called for each season by `fetchEpisodesFromSeasons`, and the `downloadNewChapters` and `downloadChapters` it leads to.
+- **What happens:** on a manual refresh, `updateEpisodesFromSource` passes a season's new episodes to `downloadNewChapters`, which takes the entry from `successState`. That is the entry on screen, the parent, and not the season the episodes belong to. The episodes are queued and saved in the parent's folder, so the season doesn't show them as downloaded. Seasons share that folder, so an episode with the same name and scanlator as one of another season is skipped as already downloaded, or written to the same place. "Skip downloading duplicate seen episodes" also checks the parent's episodes, of which it has none. Refreshing seasons by hand did nothing before [#361](https://github.com/komikku-app/anikku/pull/361), so this couldn't be reached.
+- **How to hit it:** turn on "Update seasons with episodes on refresh" and "Download new episodes", add an entry with seasons to the library in a category that auto-downloads, and pull to refresh it when one of its seasons has new episodes.
+- **Fix:** either don't auto-download from `fetchEpisodesFromSeasons`, as upstream does, or pass the season down to `downloadManager.downloadChapters` and to the read check in `FilterChaptersForDownload`. The favorite and category check has to stay on the parent, as seasons usually aren't in the library themselves.
+- **Upstream:** not affected; Aniyomi main and Animiru's `animiru-new-main` don't download the new episodes in `fetchEpisodesFromSeasons`. Komikku and Mihon have no seasons.

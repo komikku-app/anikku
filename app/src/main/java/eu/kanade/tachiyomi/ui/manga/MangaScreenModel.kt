@@ -659,7 +659,9 @@ class MangaScreenModel(
                 async { syncTrackers() },
                 // KMK <--
                 async { fetchMangaFromSource(manualFetch) },
-                async { fetchChaptersFromSource(manualFetch) },
+                // ANK -->
+                async { fetchEpisodesAndSeasonsFromSource(manualFetch) },
+                // ANK <--
             )
             fetchFromSourceTasks.awaitAll()
             updateSuccessState { it.copy(isRefreshingData = false) }
@@ -1245,7 +1247,13 @@ class MangaScreenModel(
                     seasons,
                     state.manga,
                     state.source,
+                    // ANK -->
+                    manualFetch,
+                    // ANK <--
                 )
+                // ANK -->
+                clearErrorFromDB(state.manga.id)
+                // ANK <--
 
                 if (libraryPreferences.updateSeasonOnRefresh().get()) {
                     fetchEpisodesFromSeasons(newSeasons, manualFetch)
