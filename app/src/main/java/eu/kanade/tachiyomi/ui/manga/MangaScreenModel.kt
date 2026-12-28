@@ -123,7 +123,6 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.data.source.NoResultsException
 import tachiyomi.domain.anime.interactor.SetAnimeSeasonFlags
 import tachiyomi.domain.anime.model.Anime
 import tachiyomi.domain.anime.model.NoSeasonsException
@@ -141,6 +140,7 @@ import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.episode.interactor.GetEpisodesByAnimeId
 import tachiyomi.domain.episode.model.Episode
+import tachiyomi.domain.episode.model.NoEpisodesException
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.libraryUpdateError.interactor.DeleteLibraryUpdateErrors
 import tachiyomi.domain.libraryUpdateError.interactor.InsertLibraryUpdateErrors
@@ -1199,7 +1199,7 @@ class MangaScreenModel(
                 // KMK <--
             }
         } catch (e: Throwable) {
-            val message = if (e is NoResultsException) {
+            val message = if (e is NoEpisodesException) {
                 context.stringResource(AYMR.strings.no_episodes_error)
             } else {
                 logcat(LogPriority.ERROR, e)
