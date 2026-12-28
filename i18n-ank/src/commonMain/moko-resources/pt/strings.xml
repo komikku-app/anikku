@@ -243,4 +243,8 @@
     <string name="action_filter_unfinished_episode"></string>
     <string name="discord_rpc_connection_refused"></string>
     <string name="ext_torrent_short"></string>
+    <string name="show_episodes_titles_title"></string>
+    <string name="discord_app_description_anime"></string>
+    <string name="fetch_episode_updates"></string>
+    <string name="pref_anime_info"></string>
 </resources>
