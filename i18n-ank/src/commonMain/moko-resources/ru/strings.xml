@@ -247,6 +247,4 @@
     <string name="ext_torrent_short">Торрент</string>
     <string name="ext_info_type">Тип</string>
     <string name="torrentserver_not_responding">Торрент сервер не отвечает</string>
-    <string name="discord_rpc_login_rejected"></string>
-    <string name="discord_rpc_connection_refused"></string>
 </resources>

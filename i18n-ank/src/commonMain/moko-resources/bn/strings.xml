@@ -201,9 +201,4 @@
     <string name="skipped_reason_not_started_episode">কোনো পর্ব দেখা না হওয়ায় এড়িয়ে যাওয়া হয়েছে</string>
     <string name="action_clear_anime">অ্যানিমে পরিষ্কার করুন</string>
     <string name="episodes_from_database">ডাটাবেস থেকে পর্ব ও হিস্ট্রি</string>
-    <string name="discord_rpc_login_rejected"></string>
-    <string name="torrentserver_not_responding"></string>
-    <string name="ext_info_type"></string>
-    <string name="discord_rpc_connection_refused"></string>
-    <string name="ext_torrent_short"></string>
 </resources>
