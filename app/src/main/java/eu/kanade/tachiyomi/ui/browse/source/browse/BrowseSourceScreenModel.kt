@@ -17,6 +17,7 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asState
+import eu.kanade.domain.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
@@ -27,6 +28,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.util.ioCoroutineScope
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -120,6 +122,9 @@ open class BrowseSourceScreenModel(
     private val toggleIncognito: ToggleIncognito = Injekt.get(),
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val syncChaptersWithSource: SyncChaptersWithSource = Injekt.get(),
+    // ANK -->
+    private val syncSeasonsWithSource: SyncSeasonsWithSource = Injekt.get(),
+    // ANK <--
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
     // KMK <--
 
@@ -429,9 +434,21 @@ open class BrowseSourceScreenModel(
                     try {
                         val sManga = manga.toSManga()
                         val remoteManga = source.getMangaDetails(sManga)
-                        val chapters = source.getChapterList(sManga)
                         // Use `manga` instead of `new` so its title got updated with source's `getMangaDetails`
                         updateManga.awaitUpdateFromSource(manga, remoteManga, false, coverCache)
+                        // ANK -->
+                        // The details may turn it into an entry with seasons, whose source may fail to list episodes,
+                        // so save them before asking for either
+                        val updatedManga = getManga.await(manga.id) ?: manga
+                        if (updatedManga.fetchType == FetchType.Seasons) {
+                            val seasons = source.getSeasonList(updatedManga.toSManga())
+                            syncSeasonsWithSource.await(seasons, updatedManga, source, false)
+                            // Now that its type and seasons are known, track those too
+                            addTracks.bindEnhancedTrackers(updatedManga, source)
+                            return@withIOContext
+                        }
+                        val chapters = source.getChapterList(sManga)
+                        // ANK <--
                         syncChaptersWithSource.await(chapters, manga, source, false)
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e)

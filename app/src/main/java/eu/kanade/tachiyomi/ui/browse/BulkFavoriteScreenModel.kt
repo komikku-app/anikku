@@ -10,12 +10,14 @@ import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
+import eu.kanade.domain.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.components.BulkSelectionToolbar
 import eu.kanade.presentation.manga.DuplicateMangaDialog
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.source.getChapterList
 import eu.kanade.tachiyomi.source.getMangaDetails
@@ -42,6 +44,7 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.interactor.SetMangaDefaultChapterFlags
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
+import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.model.toMangaUpdate
@@ -62,6 +65,10 @@ class BulkFavoriteScreenModel(
     private val setMangaDefaultChapterFlags: SetMangaDefaultChapterFlags = Injekt.get(),
     private val addTracks: AddTracks = Injekt.get(),
     private val syncChaptersWithSource: SyncChaptersWithSource = Injekt.get(),
+    // ANK -->
+    private val getManga: GetManga = Injekt.get(),
+    private val syncSeasonsWithSource: SyncSeasonsWithSource = Injekt.get(),
+    // ANK <--
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
 ) : StateScreenModel<BulkFavoriteScreenModel.State>(initialState) {
 
@@ -261,9 +268,21 @@ class BulkFavoriteScreenModel(
                 if (libraryPreferences.syncOnAdd().get()) {
                     val sManga = manga.toSManga()
                     val remoteManga = source.getMangaDetails(sManga)
-                    val chapters = source.getChapterList(sManga)
                     // Use `manga` instead of `new` so its title got updated with source's `getMangaDetails`
                     updateManga.awaitUpdateFromSource(manga, remoteManga, false, coverCache)
+                    // ANK -->
+                    // The details may turn it into an entry with seasons, whose source may fail to list episodes,
+                    // so save them before asking for either
+                    val updatedManga = getManga.await(manga.id) ?: manga
+                    if (updatedManga.fetchType == FetchType.Seasons) {
+                        val seasons = source.getSeasonList(updatedManga.toSManga())
+                        syncSeasonsWithSource.await(seasons, updatedManga, source, false)
+                        // Now that its type and seasons are known, track those too
+                        addTracks.bindEnhancedTrackers(updatedManga, source)
+                        return@launchIO
+                    }
+                    val chapters = source.getChapterList(sManga)
+                    // ANK <--
                     syncChaptersWithSource.await(chapters, manga, source, false)
                 }
             } catch (e: Exception) {
@@ -358,9 +377,21 @@ class BulkFavoriteScreenModel(
                     try {
                         val sManga = manga.toSManga()
                         val remoteManga = source.getMangaDetails(sManga)
-                        val chapters = source.getChapterList(sManga)
                         // Use `manga` instead of `new` so its title got updated with source's `getMangaDetails`
                         updateManga.awaitUpdateFromSource(manga, remoteManga, false, coverCache)
+                        // ANK -->
+                        // The details may turn it into an entry with seasons, whose source may fail to list episodes,
+                        // so save them before asking for either
+                        val updatedManga = getManga.await(manga.id) ?: manga
+                        if (updatedManga.fetchType == FetchType.Seasons) {
+                            val seasons = source.getSeasonList(updatedManga.toSManga())
+                            syncSeasonsWithSource.await(seasons, updatedManga, source, false)
+                            // Now that its type and seasons are known, track those too
+                            addTracks.bindEnhancedTrackers(updatedManga, source)
+                            return@withIOContext
+                        }
+                        val chapters = source.getChapterList(sManga)
+                        // ANK <--
                         syncChaptersWithSource.await(chapters, manga, source, false)
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e)
