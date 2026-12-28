@@ -103,7 +103,9 @@ fun Manga.copyFrom(other: SManga): Manga {
         // <-- AY
         updateStrategy = other.update_strategy,
         // AY -->
-        fetchType = other.fetch_type,
+        // ANK -->
+        // Keep the fetch type: only UpdateManga.awaitUpdateFromSource checks whether it may change
+        // ANK <--
         seasonNumber = other.season_number,
         // <-- AY
         initialized = other.initialized && initialized,

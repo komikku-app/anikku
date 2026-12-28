@@ -136,7 +136,15 @@ class MetadataUpdateJob(private val context: Context, workerParams: WorkerParame
                                             // <-- AY
                                             .copyFrom(networkManga)
                                         try {
-                                            updateManga.await(updatedManga.toMangaUpdate())
+                                            // ANK -->
+                                            // The entry may have turned into one with seasons since the job started
+                                            val update = updatedManga.toMangaUpdate().copy(
+                                                fetchType = null,
+                                                // The details usually don't have it: it comes from the season list
+                                                seasonNumber = null,
+                                            )
+                                            // ANK <--
+                                            updateManga.await(/* ANK --> */ update /* ANK <-- */)
                                         } catch (_: Exception) {
                                             logcat(LogPriority.ERROR) { "Anime doesn't exist anymore" }
                                         }
