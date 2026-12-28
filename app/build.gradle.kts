@@ -29,7 +29,7 @@ android {
         applicationId = "app.anikku"
 
         versionCode = 8
-        versionName = "0.2.0"
+        versionName = "0.2.1"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
