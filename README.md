@@ -151,11 +151,11 @@ The developer(s) of this application does not have any affiliation with the cont
 
 <pre>
 Copyright © 2015 Javier Tomás
-Copyright © 2024 The Mihon Open Source Project
-Copyright © 2024 The Aniyomi Open Source Project
-
-Anikku
-Copyright (C) 2026  The Anikku Open Source Project
+Copyright © 2024 Mihon Open Source Project
+Copyright © 2024 Komikku Open Source Project
+Copyright © 2025 Anikku Open Source Project
+Copyright © 2024 Aniyomi Open Source Project
+Copyright © 2026 Animiru Open Source Project
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
