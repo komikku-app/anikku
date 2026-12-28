@@ -242,4 +242,9 @@
     <string name="pref_discord_show_timestamp_summary_episode">Mostra il tempo trascorso/rimanente</string>
     <string name="action_clear_anime">Cancella anime</string>
     <string name="episodes_from_database">Episodi e cronologia dal database</string>
+    <string name="discord_rpc_login_rejected"></string>
+    <string name="torrentserver_not_responding"></string>
+    <string name="ext_info_type"></string>
+    <string name="discord_rpc_connection_refused"></string>
+    <string name="ext_torrent_short"></string>
 </resources>
