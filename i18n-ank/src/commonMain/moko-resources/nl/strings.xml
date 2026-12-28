@@ -238,4 +238,13 @@
     <string name="pref_discord_show_timestamp_summary_episode">Toon verstreken/resterende tijd</string>
     <string name="action_clear_anime">Wis anime</string>
     <string name="episodes_from_database">Afleveringen &amp; Geschiedenis uit Database</string>
+    <string name="merged_episode_updates_error"></string>
+    <string name="discord_rpc_login_rejected"></string>
+    <string name="download_merged_anime_entry"></string>
+    <string name="merged_toggle_download_episodes_error"></string>
+    <string name="download_merged_anime_entry_desc"></string>
+    <string name="torrentserver_not_responding"></string>
+    <string name="ext_info_type"></string>
+    <string name="discord_rpc_connection_refused"></string>
+    <string name="ext_torrent_short"></string>
 </resources>
