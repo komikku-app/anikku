@@ -655,6 +655,10 @@ private fun MangaScreenSmallImpl(
                 FastScrollIrregularLazyVerticalGrid(
                     // <-- AM
                     modifier = Modifier.fillMaxHeight(),
+                    // ANK -->
+                    multiColumn = state.manga.hasSeasonGrid(),
+                    listSettings = state.manga.chapterFlags to state.manga.seasonFlags,
+                    // ANK <--
                     state = chapterListState,
                     columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
                     contentPadding = PaddingValues(
@@ -776,6 +780,7 @@ private fun MangaScreenSmallImpl(
                             if (state.relatedMangasSorted?.isNotEmpty() != false) {
                                 item(
                                     // ANK -->
+                                    key = EXACT_HEIGHT_KEY_PREFIX + "RELATED_MANGAS_DIVIDER_TOP",
                                     span = { GridItemSpan(maxLineSpan) },
                                     // ANK <--
                                 ) { HorizontalDivider() }
@@ -810,6 +815,7 @@ private fun MangaScreenSmallImpl(
                                 }
                                 item(
                                     // ANK -->
+                                    key = EXACT_HEIGHT_KEY_PREFIX + "RELATED_MANGAS_DIVIDER_BOTTOM",
                                     span = { GridItemSpan(maxLineSpan) },
                                     // ANK <--
                                 ) { HorizontalDivider() }
@@ -1335,6 +1341,10 @@ private fun MangaScreenLargeImpl(
                         FastScrollIrregularLazyVerticalGrid(
                             // <-- AM
                             modifier = Modifier.fillMaxHeight(),
+                            // ANK -->
+                            multiColumn = state.manga.hasSeasonGrid(),
+                            listSettings = state.manga.chapterFlags to state.manga.seasonFlags,
+                            // ANK <--
                             state = chapterListState,
                             columns = if (gridSize == 0) GridCells.Adaptive(128.dp) else GridCells.Fixed(gridSize),
                             contentPadding = PaddingValues(
@@ -1388,6 +1398,7 @@ private fun MangaScreenLargeImpl(
                                         }
                                         item(
                                             // ANK -->
+                                            key = EXACT_HEIGHT_KEY_PREFIX + "RELATED_MANGAS_DIVIDER_BOTTOM",
                                             span = { GridItemSpan(maxLineSpan) },
                                             // ANK <--
                                         ) { HorizontalDivider() }
@@ -1589,6 +1600,12 @@ private fun SharedMangaBottomActionMenu(
         }.takeIf { alwaysUseExternalPlayer && selected.size == 1 },
     )
 }
+
+// ANK -->
+// Seasons shown as a list take the full width, like episodes
+private fun Anime.hasSeasonGrid() =
+    fetchType == FetchType.Seasons && seasonDisplayGridMode != SeasonDisplayMode.List
+// ANK <--
 
 // AY -->
 private fun LazyGridScope.sharedSeasons(
