@@ -33,6 +33,19 @@
 # Debug functions
 -keep,allowoptimization class exh.debug.DebugFunctions { public *; }
 
+-keepclassmembers class * implements java.io.Serializable {
+    java.lang.Object writeReplace();
+    java.lang.Object readResolve();
+}
+
+# KMK -->
+# WebView calls these from JavaScript only, which R8 can't see, so without this it strips the bridge of the Cloudflare
+# bypass
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+# KMK <--
+
 ##---------------Begin: proguard configuration for RxJava 1.x  ----------
 -dontwarn sun.misc.**
 

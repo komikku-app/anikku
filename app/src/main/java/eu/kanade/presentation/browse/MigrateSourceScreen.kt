@@ -36,6 +36,7 @@ import eu.kanade.domain.source.interactor.SetMigrateSorting
 import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.presentation.browse.components.BaseSourceItem
 import eu.kanade.presentation.browse.components.SourceIcon
+import eu.kanade.presentation.browse.components.TorrentIcon
 import eu.kanade.presentation.components.AnimatedFloatingSearchBox
 import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.animateItemFastScroll
@@ -292,6 +293,11 @@ private fun MigrateSourceItem(
                         )
                         // KMK <--
                     }
+                    // ANK -->
+                    if (source.installedExtension?.isTorrent == true) {
+                        TorrentIcon(modifier = Modifier.secondaryItemAlpha())
+                    }
+                    // ANK <--
                 }
             }
         },

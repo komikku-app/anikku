@@ -72,6 +72,7 @@ import tachiyomi.domain.episode.model.Episode
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.ank.AMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -555,7 +556,11 @@ class Downloader(
     ) {
         val video = download.video!!
         TorrentServerService.start()
-        TorrentServerService.wait(10)
+        // ANK -->
+        if (!TorrentServerService.setTrackersAndWait(10)) {
+            throw Exception(context.stringResource(AMR.strings.torrentserver_not_responding))
+        }
+        // ANK <--
         val currentTorrent = TorrentServerApi.addTorrent(video.videoUrl, video.videoTitle, "", "", false)
         var index = 0
         if (video.videoUrl.contains("index=")) {

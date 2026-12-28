@@ -77,7 +77,6 @@ import eu.kanade.tachiyomi.data.connections.discord.PlayerData
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.torrentServer.service.TorrentServerService
-import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.torrentServer.TorrentServerApi
 import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
@@ -92,11 +91,13 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterUtils.Companion.getStringRes
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
+import exh.log.xLogE
 import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -111,6 +112,7 @@ import tachiyomi.core.common.util.system.UrlUtils
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.ank.AMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Calendar
@@ -336,9 +338,9 @@ class PlayerActivity : BaseActivity() {
             .launchIn(lifecycleScope)
 
         // AM (DISCORD) -->
-        viewModel.viewModelScope.launchIO {
-            updateDiscordRPC(exitingPlayer = false)
-        }
+        // ANK -->
+        updateDiscordRPC(exitingPlayer = false)
+        // ANK <--
         // <-- AM (DISCORD)
 
         // Cast -->
@@ -437,7 +439,10 @@ class PlayerActivity : BaseActivity() {
         castManager.maintainCastSessionBackground()
 
         // AM (DISCORD) -->
-        updateDiscordRPC(exitingPlayer = true)
+        // ANK -->
+        // Still watching in picture-in-picture, onStop is called when that is closed
+        updateDiscordRPC(exitingPlayer = !isInPictureInPictureMode)
+        // ANK <--
         // <-- AM (DISCORD)
 
         if (isInPictureInPictureMode) {
@@ -466,6 +471,13 @@ class PlayerActivity : BaseActivity() {
         if (isInPictureInPictureMode && powerManager.isInteractive) {
             viewModel.deletePendingEpisodes()
         }
+
+        // ANK -->
+        // When the screen turns off, picture-in-picture is stopped but keeps playing
+        if (!isInPictureInPictureMode || powerManager.isInteractive) {
+            updateDiscordRPC(exitingPlayer = true)
+        }
+        // ANK <--
 
         super.onStop()
     }
@@ -805,6 +817,10 @@ class PlayerActivity : BaseActivity() {
             viewModel.isBrightnessSliderShown.update { false }
             viewModel.isVolumeSliderShown.update { false }
             viewModel.sheetShown.update { Sheets.None }
+            // ANK -->
+            // Android can enter picture-in-picture by itself, after onPause already counted as leaving
+            if (leftOnDiscord) updateDiscordRPC(exitingPlayer = false)
+            // ANK <--
             pipReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent == null || intent.action != PIP_INTENTS_FILTER) return
@@ -1099,11 +1115,30 @@ class PlayerActivity : BaseActivity() {
             video.videoUrl.startsWith("magnet") ||
             video.videoUrl.endsWith(".torrent")
         ) {
+            // ANK -->
+            val episodeId = viewModel.currentEpisode.value?.id
+            // ANK <--
             launchIO {
                 TorrentServerService.start()
-                TorrentServerService.wait(10)
                 // ANK -->
-                torrentLinkHandler(video.videoUrl, video.videoTitle, video.mpvArgs)
+                // This coroutine has no exception handler, so a failed torrent request would crash the app
+                try {
+                    if (!TorrentServerService.setTrackersAndWait(10)) {
+                        throw Exception(stringResource(AMR.strings.torrentserver_not_responding))
+                    }
+                    val url = torrentLinkHandler(video.videoUrl, video.videoTitle)
+                    withUIContext {
+                        if (isTorrentLoadCurrent(video, episodeId)) loadFile(url, video.mpvArgs)
+                    }
+                } catch (e: Exception) {
+                    withUIContext {
+                        if (isTorrentLoadCurrent(video, episodeId)) {
+                            setTorrentError(e)
+                        } else {
+                            xLogE("Failed to load an outdated torrent", e)
+                        }
+                    }
+                }
                 // ANK <--
             }
         } else {
@@ -1145,7 +1180,7 @@ class PlayerActivity : BaseActivity() {
      * mpv parses that argument as its own `key=value` list and never hands it to a shell, so the
      * FFmpeg sanitizers must not be reused here: they reject values mpv accepts (`$`, `(`, `\`, or
      * anything starting with `-`) and they *throw*, which would tear down the event collector that
-     * calls [setVideo] -- or crash the app outright from [torrentLinkHandler]'s coroutine.
+     * calls [setVideo] -- or fail a torrent load that would otherwise play.
      *
      * Any value the list syntax itself would otherwise eat -- one holding a `,`, a quote, or
      * whitespace -- is emitted with mpv's `%<bytes>%<value>` escaping. Quoting cannot do the job:
@@ -1171,24 +1206,25 @@ class PlayerActivity : BaseActivity() {
     }
     // ANK <--
 
+    // ANK -->
+    /**
+     * Adds the torrent at [videoUrl] to the torrent server and returns the link that streams it. The caller loads it
+     * on the main thread, once it has checked that the player still wants this video.
+     */
     private fun torrentLinkHandler(
         videoUrl: String,
         quality: String,
-        // ANK -->
-        mpvArgs: List<Pair<String, String>> = emptyList(),
+    ): String {
         // ANK <--
-    ) {
         var index = 0
 
         // check if link is from localSource
         if (videoUrl.startsWith("content://")) {
             val videoInputStream = applicationContext.contentResolver.openInputStream(videoUrl.toUri())
             val torrent = TorrentServerApi.uploadTorrent(videoInputStream!!, quality, "", "", false)
-            val torrentUrl = TorrentServerUtils.getTorrentPlayLink(torrent, 0)
             // ANK -->
-            loadFile(torrentUrl, mpvArgs)
+            return TorrentServerUtils.getTorrentPlayLink(torrent, 0)
             // ANK <--
-            return
         }
 
         // check if link is from magnet, in that check if index is present
@@ -1203,9 +1239,8 @@ class PlayerActivity : BaseActivity() {
         }
 
         val currentTorrent = TorrentServerApi.addTorrent(videoUrl, quality, "", "", false)
-        val videoTorrentUrl = TorrentServerUtils.getTorrentPlayLink(currentTorrent, index)
         // ANK -->
-        loadFile(videoTorrentUrl, mpvArgs)
+        return TorrentServerUtils.getTorrentPlayLink(currentTorrent, index)
         // ANK <--
     }
 
@@ -1222,6 +1257,32 @@ class PlayerActivity : BaseActivity() {
         logcat(LogPriority.ERROR, error)
         finish()
     }
+
+    // ANK -->
+    /**
+     * Whether a torrent load that [setVideo] started for [video] of the episode [episodeId] still matters: the user
+     * may have left the player, or moved to another episode or video, while the torrent server was getting ready.
+     * A cleared view model has closed its mpv, even when this activity was destroyed without finishing.
+     */
+    private fun isTorrentLoadCurrent(video: Video, episodeId: Long?): Boolean =
+        !isFinishing &&
+            viewModel.viewModelScope.isActive &&
+            viewModel.currentEpisode.value?.id == episodeId &&
+            viewModel.currentVideo.value === video
+
+    /**
+     * Shows why a torrent video could not be loaded. Nothing would end the episode's loading state then, so an
+     * episode that was loading is closed like other failed episode loads.
+     */
+    private fun setTorrentError(error: Exception) {
+        if (viewModel.isLoadingEpisode.value) {
+            setInitialEpisodeError(error)
+        } else {
+            xLogE("Failed to load torrent", error)
+            toast(error.message ?: error.toString())
+        }
+    }
+    // ANK <--
 
     private fun parseVideoUrl(videoUrl: String?): String? {
         return videoUrl?.toUri()?.resolveUri(this)
@@ -1458,48 +1519,43 @@ class PlayerActivity : BaseActivity() {
     }
 
     // AM (DISCORD) -->
+    // ANK -->
+    private var leftOnDiscord = false
+    // ANK <--
+
     private fun updateDiscordRPC(exitingPlayer: Boolean) {
-        if (!connectionsPreferences.enableDiscordRPC().get()) return
+        // ANK -->
+        // onStop and onDestroy can come long after onPause, when another screen or a new player was already opened
+        if (exitingPlayer && leftOnDiscord) return
+        // Restarted by Android, for example when the font size changes: the new player shows the episode again,
+        // and the app screen would flash on the profile in between
+        if (exitingPlayer && isChangingConfigurations) return
+        leftOnDiscord = exitingPlayer
+        DiscordRPCService.playerInPip = !exitingPlayer && isInPictureInPictureMode
+
+        val enabled = connectionsPreferences.enableDiscordRPC().get()
+        // Built here, not in the coroutine, so it's numbered and remembered at once, see RememberedPlayer.
+        // Nothing to show until the episode is loaded.
+        val playerData = if (!exitingPlayer && enabled) discordPlayerData() ?: return else null
+        // Must be called before launching, or leaving could be overtaken by an earlier update. Also forgotten while
+        // Rich Presence is off, so turning it on in picture-in-picture doesn't bring back an episode that was left
+        // or played before another one.
+        val update = DiscordRPCService.newPlayerUpdate(playerData)
+
+        if (!enabled) return
+        // ANK <--
 
         DiscordRPCService.discordScope.launchIO {
             try {
-                if (!exitingPlayer) {
-                    // ANK -->
-                    val timePos = viewModel.pos ?: return@launchIO
-                    val duration = viewModel.duration ?: 1440
+                // ANK -->
+                if (playerData != null) {
+                    DiscordRPCService.setPlayerActivity(this@PlayerActivity, playerData, update = update)
                     // ANK <--
-
-                    val currentPosition = timePos.toLong() * 1000
-                    val startTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = System.currentTimeMillis() - currentPosition
-                    }
-                    val endTimestamp = Calendar.getInstance().apply {
-                        timeInMillis = startTimestamp.timeInMillis
-                        add(Calendar.SECOND, duration)
-                    }
-
-                    val anime = viewModel.currentAnime.value ?: return@launchIO
-                    val episode = viewModel.currentEpisode.value ?: return@launchIO
-
-                    DiscordRPCService.setPlayerActivity(
-                        context = this@PlayerActivity,
-                        PlayerData(
-                            incognitoMode = viewModel.currentSource.value?.isNsfw() == true || viewModel.incognitoMode,
-                            animeId = anime.id,
-                            animeTitle = anime.ogTitle,
-                            thumbnailUrl = anime.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: anime.ogThumbnailUrl,
-                            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
-                                episode.name
-                            } else {
-                                episode.episode_number.toString()
-                            },
-                            startTimestamp = startTimestamp.timeInMillis,
-                            endTimestamp = endTimestamp.timeInMillis,
-                        ),
-                    )
                 } else {
                     with(DiscordRPCService) {
-                        setScreen(this@PlayerActivity)
+                        // ANK -->
+                        setScreen(this@PlayerActivity, update = update)
+                        // ANK <--
                     }
                 }
             } catch (e: Exception) {
@@ -1507,4 +1563,38 @@ class PlayerActivity : BaseActivity() {
             }
         }
     }
+
+    // ANK -->
+    /** What Rich Presence shows for the playing episode, or null while it isn't loaded yet. */
+    private fun discordPlayerData(): PlayerData? {
+        val timePos = viewModel.pos ?: return null
+        val duration = viewModel.duration ?: 1440
+
+        val currentPosition = timePos.toLong() * 1000
+        val startTimestamp = Calendar.getInstance().apply {
+            timeInMillis = System.currentTimeMillis() - currentPosition
+        }
+        val endTimestamp = Calendar.getInstance().apply {
+            timeInMillis = startTimestamp.timeInMillis
+            add(Calendar.SECOND, duration)
+        }
+
+        val anime = viewModel.currentAnime.value ?: return null
+        val episode = viewModel.currentEpisode.value ?: return null
+
+        return PlayerData(
+            incognitoMode = viewModel.isNsfwForDiscord(anime.id) || viewModel.incognitoMode,
+            animeId = anime.id,
+            animeTitle = anime.ogTitle,
+            thumbnailUrl = anime.thumbnailUrl.takeIf { UrlUtils.isOnlineUrl(it) } ?: anime.ogThumbnailUrl,
+            episodeNumber = if (connectionsPreferences.useChapterTitles().get()) {
+                episode.name
+            } else {
+                episode.episode_number.toString()
+            },
+            startTimestamp = startTimestamp.timeInMillis,
+            endTimestamp = endTimestamp.timeInMillis,
+        )
+    }
+    // ANK <--
 }

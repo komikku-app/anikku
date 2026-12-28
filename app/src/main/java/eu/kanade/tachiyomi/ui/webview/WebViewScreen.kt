@@ -11,7 +11,6 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.webview.WebViewScreenContent
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
-import tachiyomi.core.common.util.lang.launchIO
 
 class WebViewScreen(
     private val url: String,
@@ -34,6 +33,7 @@ class WebViewScreen(
             initialTitle = initialTitle,
             url = url,
             headers = screenModel.headers,
+            defaultUserAgentProvider = screenModel::defaultUserAgentProvider,
             onUrlChange = { assistUrl = it },
             onShare = { screenModel.shareWebpage(context, it) },
             onOpenInBrowser = { screenModel.openInBrowser(context, it) },
@@ -43,7 +43,9 @@ class WebViewScreen(
         // KMK -->
         LaunchedEffect(Unit) {
             with(DiscordRPCService) {
-                discordScope.launchIO { setScreen(context, DiscordScreen.WEBVIEW) }
+                // ANK -->
+                requestScreen(context, DiscordScreen.WEBVIEW)
+                // ANK <--
             }
         }
         // <-- KMK

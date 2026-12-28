@@ -32,13 +32,17 @@ actual class LocalBackgroundManager(
             return null
         }
 
+        // ANK -->
+        // Read the picked image first: it can be the target itself, which opening empties,
+        // and a failed read must not leave a new, empty target behind
+        val image = inputStream.use { it.readBytes() }
+        // ANK <--
+
         val targetFile = find(anime.url) ?: directory.createFile(DEFAULT_BACKGROUND_NAME)!!
 
-        inputStream.use { input ->
-            targetFile.openOutputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
+        // ANK -->
+        targetFile.openOutputStream().use { it.write(image) }
+        // ANK <--
 
         DiskUtil.createNoMediaFile(directory, context)
 

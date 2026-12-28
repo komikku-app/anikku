@@ -69,10 +69,10 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.getMangaDetails
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
+import eu.kanade.tachiyomi.source.isIncognitoModeEnabled
 import eu.kanade.tachiyomi.source.isSourceForTorrents
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.all.MergedSource
-import eu.kanade.tachiyomi.torrentServer.TorrentServerUtils
 import eu.kanade.tachiyomi.ui.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.isLoading
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.removeDuplicates
@@ -489,21 +489,6 @@ class MangaScreenModel(
 
             // Show what we have earlier
             mutableState.update {
-                // --> (Torrent)
-                if ((
-                        source is MergedSource &&
-                            source.getMergedReferenceSources(manga).any {
-                                it.isSourceForTorrents()
-                            }
-                        ) ||
-                    source.isSourceForTorrents()
-                ) {
-                    TorrentServerService.start()
-                    TorrentServerService.wait(10)
-                    TorrentServerUtils.setTrackersList()
-                }
-                // <-- (Torrent)
-
                 State.Success(
                     manga = manga,
                     source = source,
@@ -531,6 +516,20 @@ class MangaScreenModel(
                     // SY <--
                 )
             }
+
+            // --> (Torrent)
+            // ANK -->
+            // Start the server outside the state update (its lambda may be retried) and after the
+            // initial state is shown, but before fetching from a source which may depend on it
+            // Check the already-loaded merged sources instead of querying the merge references again,
+            // which could be missing for a corrupted merge. Keep in sync with State.Success.isTorrentSource()
+            if (source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true) {
+                TorrentServerService.start()
+                // Keep fetching even if the server never answered: the source may not need it
+                TorrentServerService.setTrackersAndWait(10)
+            }
+            // ANK <--
+            // <-- (Torrent)
 
             // Start observe tracking since it only needs mangaId
             observeTrackers()
@@ -2600,6 +2599,21 @@ class MangaScreenModel(
             val showSummaries: Boolean
                 get() = manga.showSummaries()
             // <-- AY
+
+            // ANK -->
+            /**
+             * Whether the source, or any source merged into this entry, comes from a torrent extension.
+             */
+            fun isTorrentSource(): Boolean =
+                source.isSourceForTorrents() || mergedData?.sources?.any { it.isSourceForTorrents() } == true
+
+            /**
+             * Whether the source's extension, or that of any source merged into this entry, is incognito.
+             * Keep in sync with GetIncognitoState.await(sourceId, animeId).
+             */
+            fun isSourceIncognito(): Boolean =
+                source.isIncognitoModeEnabled() || mergedData?.sources?.any { it.isIncognitoModeEnabled() } == true
+            // ANK <--
 
             val scanlatorFilterActive: Boolean
                 get() = excludedScanlators.intersect(availableScanlators).isNotEmpty()

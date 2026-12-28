@@ -193,4 +193,7 @@
     <string name="skipped_reason_not_started_episode">छोड़ दिया गया क्योंकि कोई भी एपिसोड नहीं देखा गया है</string>
     <string name="action_clear_anime">एनीमे साफ़ करें</string>
     <string name="episodes_from_database">डेटाबेस से एपिसोड और इतिहास</string>
+    <string name="torrentserver_not_responding">टोरेंट सर्वर जवाब नहीं दे रहा है</string>
+    <string name="ext_torrent_short">टोरेंट</string>
+    <string name="seasons">सीज़नस</string>
 </resources>

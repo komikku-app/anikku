@@ -188,24 +188,6 @@ class MergedSource : HttpSource() {
         return LoadedMangaSource(source, manga, this)
     }
 
-    suspend fun getMergedReferenceSources(manga: Manga?): List<Source> {
-        if (manga == null) return emptyList()
-        val mangaReferences = getMergedReferencesById.await(manga.id)
-        require(mangaReferences.isNotEmpty()) {
-            "Anime references are empty, episodes unavailable, merge is likely corrupted"
-        }
-
-        return mangaReferences
-            .groupBy(MergedMangaReference::mangaSourceId)
-            .minus(MERGED_SOURCE_ID)
-            .values
-            .flatten()
-            .map {
-                val referenceManga = getManga.await(it.mangaUrl, it.mangaSourceId)
-                sourceManager.getOrStub(referenceManga?.source ?: it.mangaSourceId)
-            }
-    }
-
     data class LoadedMangaSource(val source: Source, val manga: Manga?, val reference: MergedMangaReference)
 
     override val lang = "all"

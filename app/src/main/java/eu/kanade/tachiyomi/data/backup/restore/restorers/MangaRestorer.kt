@@ -87,6 +87,14 @@ class MangaRestorer(
                 restoreExistingManga(manga, dbManga)
             }
 
+            // KMK -->
+            // Applying the synced library state fires the favorite trigger, which stamps this device's time on it.
+            // Keep the synced time, so the next sync doesn't take this copy as the latest library change.
+            if (isSync) {
+                manga.favoriteModifiedAt?.let { animesQueries.setFavoriteModifiedAt(it, restoredManga.id) }
+            }
+            // KMK <--
+
             // AY -->
             backupSeasons.forEach { bs ->
                 val dbAnime = findExistingManga(bs)
@@ -141,6 +149,9 @@ class MangaRestorer(
     private fun Manga.copyFrom(newer: Manga): Manga {
         return this.copy(
             favorite = this.favorite || newer.favorite,
+            // KMK -->
+            dateAdded = restoredDateAdded(this, newer),
+            // KMK <--
             // SY -->
             ogAuthor = newer.author,
             ogArtist = newer.artist,
@@ -664,3 +675,14 @@ class MangaRestorer(
         }
     }
 }
+
+// KMK -->
+/**
+ * The date added of an entry that a restore merges from [base] and [newer]. It stays in the library when either
+ * side has it there, and only a side that has it there has a date added (0 otherwise), so take it from that side:
+ * the base when it's in the library there, else the other side.
+ */
+internal fun restoredDateAdded(base: Manga, newer: Manga): Long {
+    return if (!base.favorite && newer.favorite) newer.dateAdded else base.dateAdded
+}
+// KMK <--

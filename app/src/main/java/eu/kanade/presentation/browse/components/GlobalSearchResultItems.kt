@@ -39,6 +39,9 @@ fun GlobalSearchResultItem(
     // SY -->
     onLongClick: (() -> Unit)? = null,
     // SY <--
+    // ANK -->
+    isTorrent: Boolean = false,
+    // ANK <--
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier) {
@@ -66,9 +69,21 @@ fun GlobalSearchResultItem(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (subtitle != null) {
-                    Text(text = subtitle)
+                // ANK -->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // ANK <--
+                    if (subtitle != null) {
+                        Text(text = subtitle)
+                    }
+                    // ANK -->
+                    if (isTorrent) {
+                        TorrentIcon()
+                    }
                 }
+                // ANK <--
             }
             IconButton(onClick = onClick) {
                 Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)

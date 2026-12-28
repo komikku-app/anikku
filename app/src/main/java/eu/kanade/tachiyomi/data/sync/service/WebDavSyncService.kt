@@ -102,6 +102,11 @@ class WebDavSyncService(
     }
 
     override suspend fun doSync(syncData: SyncData): Backup? {
+        // ANK -->
+        // Returning the local data without uploading it would count as a successful sync and hide the error
+        if (!validateSettings()) return null
+        // ANK <--
+
         ensureFolderExists()
         try {
             val (remoteData, etag) = pullSyncData()

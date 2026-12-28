@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.anilist.Anilist
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.source.isNsfw
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
 import eu.kanade.tachiyomi.ui.player.controls.components.IndexedSegment
@@ -225,6 +226,18 @@ class PlayerViewModel @JvmOverloads constructor(
 
     private val _currentSource = MutableStateFlow<AnimeSource?>(null)
     val currentSource = _currentSource.asStateFlow()
+
+    // ANK -->
+    /** For Discord Rich Presence: the anime's id and whether its source is NSFW, see [isNsfw]. */
+    @Volatile
+    private var discordNsfw: Pair<Long, Boolean>? = null
+
+    /**
+     * Whether Discord Rich Presence must hide [animeId]. Worked out when the anime is loaded, because [isNsfw] can
+     * wait on the database and the player builds its Discord data on the main thread. True until it's known.
+     */
+    fun isNsfwForDiscord(animeId: Long): Boolean = discordNsfw?.takeIf { it.first == animeId }?.second ?: true
+    // ANK <--
 
     private val _isEpisodeOnline = MutableStateFlow(false)
     val isEpisodeOnline = _isEpisodeOnline.asStateFlow()
@@ -1351,7 +1364,14 @@ class PlayerViewModel @JvmOverloads constructor(
     private val eventChannel = Channel<Event>()
     val eventFlow = eventChannel.receiveAsFlow()
 
-    val incognitoMode: Boolean by lazy { getIncognitoState.await(currentSource.value?.id) }
+    // ANK -->
+    /**
+     * Whether the global or the anime's per-extension incognito mode is on. Set in [init] once the anime and its
+     * source are known, so a merged entry can check its child sources.
+     */
+    var incognitoMode: Boolean = getIncognitoState.await(null)
+        private set
+    // ANK <--
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading().get()
 
     internal val relativeTime = uiPreferences.relativeTime().get()
@@ -1476,9 +1496,12 @@ class PlayerViewModel @JvmOverloads constructor(
      */
     fun onSaveInstanceStateNonConfigurationChange() {
         val currentEpisode = currentEpisode.value ?: return
+        // ANK -->
+        val incognito = incognitoMode
         viewModelScope.launchNonCancellable {
-            saveEpisodeProgress(currentEpisode)
+            saveEpisodeProgress(currentEpisode, incognito)
         }
+        // ANK <--
     }
 
     // ====== Initialize anime, episode, hoster, and video list ======
@@ -1533,6 +1556,10 @@ class PlayerViewModel @JvmOverloads constructor(
                 } else {
                     emptyMap()
                 }
+                // ANK -->
+                // Before the anime is published, so the player never pairs it with another anime's flag
+                discordNsfw = anime.id to source.isNsfw(anime.id)
+                // ANK <--
                 _currentAnime.update { _ -> anime }
                 animeTitle.update { _ -> anime.title }
                 sourceManager.isInitialized.first { it }
@@ -1544,6 +1571,9 @@ class PlayerViewModel @JvmOverloads constructor(
 
                 _currentEpisode.update { _ -> episode }
                 _currentSource.update { _ -> source }
+                // ANK -->
+                incognitoMode = getIncognitoState.await(source.id, anime.id)
+                // ANK <--
 
                 updateEpisode(episode)
 
@@ -2229,18 +2259,24 @@ class PlayerViewModel @JvmOverloads constructor(
      * Called when episode is changed in player or when activity is paused.
      */
     private fun saveWatchingProgress(episode: Episode) {
+        // ANK -->
+        // Read now: init for another anime (onNewIntent) can change incognitoMode while this save runs
+        val incognito = incognitoMode
         viewModelScope.launchNonCancellable {
-            saveEpisodeProgress(episode)
-            saveEpisodeHistory(episode)
+            saveEpisodeProgress(episode, incognito)
+            saveEpisodeHistory(episode, incognito)
         }
+        // ANK <--
     }
 
+    // ANK -->
     /**
      * Saves this [episode] progress (last second seen and whether it's seen).
-     * If incognito mode isn't on
+     * If [incognito] mode isn't on
      */
-    private suspend fun saveEpisodeProgress(episode: Episode) {
-        if (!incognitoMode) {
+    private suspend fun saveEpisodeProgress(episode: Episode, incognito: Boolean) {
+        if (!incognito) {
+            // ANK <--
             updateEpisode.await(
                 EpisodeUpdate(
                     id = episode.id!!,
@@ -2254,11 +2290,13 @@ class PlayerViewModel @JvmOverloads constructor(
         }
     }
 
+    // ANK -->
     /**
-     * Saves this [episode] last seen history if incognito mode isn't on.
+     * Saves this [episode] last seen history if [incognito] mode isn't on.
      */
-    private suspend fun saveEpisodeHistory(episode: Episode) {
-        if (!incognitoMode) {
+    private suspend fun saveEpisodeHistory(episode: Episode, incognito: Boolean) {
+        if (!incognito) {
+            // ANK <--
             val episodeId = episode.id!!
             val seenAt = Date()
             upsertHistory.await(

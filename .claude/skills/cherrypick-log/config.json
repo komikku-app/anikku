@@ -1,0 +1,29 @@
+{
+  "target_branch": "master",
+  "since": "2025-01-01",
+  "output": "cherrypick_log.md",
+  "exclude_identity_regex": "renovate",
+  "main_upstream": {
+    "name": "komikku",
+    "remote": "komikku",
+    "branch": "master",
+    "github": "komikku-app/komikku",
+    "partial_ignore_paths": ["CHANGELOG.md", "cherrypick_log.md", "ISSUES.md", "data/src/main/sqldelight/tachiyomi/migrations/"]
+  },
+  "additional_upstreams": [
+    {
+      "name": "animiru",
+      "remote": "animiru",
+      "branch": "animiru-new-main",
+      "github": "animiruorg/animiru",
+      "github_aliases": ["quickdesh/animiru"],
+      "partial_ignore_paths": ["data/src/main/sqldelight/tachiyomi/migrations/"]
+    },
+    {
+      "name": "aniyomi",
+      "remote": "aniyomi",
+      "branch": "main",
+      "github": "aniyomiorg/aniyomi"
+    }
+  ]
+}

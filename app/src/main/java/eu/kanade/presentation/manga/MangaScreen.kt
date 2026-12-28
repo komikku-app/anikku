@@ -96,7 +96,6 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
-import eu.kanade.tachiyomi.source.isIncognitoModeEnabled
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.manga.ChapterList
@@ -684,8 +683,17 @@ private fun MangaScreenSmallImpl(
                             sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
                             isStubSource = remember { state.source is StubSource },
                             // KMK -->
-                            isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
+                            // ANK -->
+                            isSourceIncognito = remember(state.source, state.mergedData) {
+                                state.isSourceIncognito()
+                            },
+                            // ANK <--
                             // KMK <--
+                            // ANK -->
+                            isTorrentSource = remember(state.source, state.mergedData) {
+                                state.isTorrentSource()
+                            },
+                            // ANK <--
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
                             // KMK -->
@@ -1258,8 +1266,17 @@ private fun MangaScreenLargeImpl(
                                 sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
                                 isStubSource = remember { state.source is StubSource },
                                 // KMK -->
-                                isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
+                                // ANK -->
+                                isSourceIncognito = remember(state.source, state.mergedData) {
+                                    state.isSourceIncognito()
+                                },
+                                // ANK <--
                                 // KMK <--
+                                // ANK -->
+                                isTorrentSource = remember(state.source, state.mergedData) {
+                                    state.isTorrentSource()
+                                },
+                                // ANK <--
                                 onCoverClick = onCoverClicked,
                                 doSearch = onSearch,
                                 // KMK -->

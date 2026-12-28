@@ -428,7 +428,9 @@ data object LibraryTab : Tab {
 
                 // AM (DISCORD) -->
                 with(DiscordRPCService) {
-                    discordScope.launchIO { setScreen(context, DiscordScreen.LIBRARY) }
+                    // ANK -->
+                    requestScreen(context, DiscordScreen.LIBRARY)
+                    // ANK <--
                 }
                 // <-- AM (DISCORD)
             }

@@ -3,6 +3,7 @@ package eu.kanade.presentation.more.settings
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.os.ParcelFileDescriptor
 import androidx.annotation.IntRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -19,7 +20,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.io.FileOutputStream
 import tachiyomi.core.common.preference.Preference as PreferenceData
 
 sealed class Preference {
@@ -189,12 +189,14 @@ sealed class Preference {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()) {
                         val inputFile = storageManager.getMPVConfigDirectory()
                             ?.createFile(fileName)
-                        inputFile?.openFileDescriptor(context, "rwt")?.fileDescriptor
-                            ?.let {
-                                FileOutputStream(it).bufferedWriter().use { writer ->
-                                    writer.write(value)
-                                }
-                            }
+                        // ANK -->
+                        // The stream has to own the descriptor: a stream on the bare fileDescriptor never closes it,
+                        // and the unreferenced ParcelFileDescriptor could be finalized before the write.
+                        inputFile?.openFileDescriptor(context, "rwt")
+                            ?.let(ParcelFileDescriptor::AutoCloseOutputStream)
+                            ?.bufferedWriter()
+                            ?.use { writer -> writer.write(value) }
+                        // ANK <--
                         preference.set(value)
                     }
                 }

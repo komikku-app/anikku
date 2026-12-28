@@ -99,7 +99,9 @@ data object MoreTab : Tab {
         // AM (DISCORD) -->
         LaunchedEffect(Unit) {
             with(DiscordRPCService) {
-                discordScope.launchIO { setScreen(context, DiscordScreen.MORE) }
+                // ANK -->
+                requestScreen(context, DiscordScreen.MORE)
+                // ANK <--
             }
         }
         // <-- AM (DISCORD)

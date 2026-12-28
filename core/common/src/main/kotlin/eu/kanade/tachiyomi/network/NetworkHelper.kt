@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.IgnoreGzipInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
+import eu.kanade.tachiyomi.network.interceptor.isAndroidChrome
 import logcat.LogPriority
 import okhttp3.Cache
 import okhttp3.Headers
@@ -58,9 +59,18 @@ import kotlin.random.Random
             .addNetworkInterceptor(IgnoreGzipInterceptor())
             .addNetworkInterceptor(BrotliInterceptor)
 
+        // ANK -->
+        builder.addNetworkInterceptor(WebViewProxy.okHttpAddressRecorder)
+        // ANK <--
+
         if (isDebugBuild) {
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.HEADERS
+                // ANK -->
+                // These carry the Discord and tracker login tokens, Bangumi and Jellyfin send theirs in the URL
+                redactHeader("Authorization")
+                redactQueryParams("access_token", "api_key")
+                // ANK <--
             }
             builder.addNetworkInterceptor(httpLoggingInterceptor)
         }
@@ -88,7 +98,14 @@ import kotlin.random.Random
     /* SY --> */ open /* SY <-- */ val client /* KMK --> */ by lazy /* KMK <-- */ {
         clientBuilder()
             .addInterceptor(
-                CloudflareInterceptor(context, cookieJar, ::defaultUserAgentProvider),
+                CloudflareInterceptor(
+                    context,
+                    cookieJar,
+                    ::defaultUserAgentProvider,
+                    // ANK -->
+                    ::androidUserAgentProvider,
+                    // ANK <--
+                ),
             )
             .build()
     }
@@ -103,7 +120,14 @@ import kotlin.random.Random
         callTimeout: Long = 120,
     ) = clientBuilder(connectTimeout, readTimeout, callTimeout)
         .addInterceptor(
-            CloudflareInterceptor(context, cookieJar, ::defaultUserAgentProvider),
+            CloudflareInterceptor(
+                context,
+                cookieJar,
+                ::defaultUserAgentProvider,
+                // ANK -->
+                ::androidUserAgentProvider,
+                // ANK <--
+            ),
         )
         .build()
 
@@ -203,6 +227,13 @@ import kotlin.random.Random
         get() = client
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent().get().trim()
+
+    // ANK -->
+    /** The default user agent, or the one the app comes with if the user changed it to another browser's. */
+    private fun androidUserAgentProvider(): String {
+        return defaultUserAgentProvider().takeIf(::isAndroidChrome) ?: preferences.defaultUserAgent().defaultValue()
+    }
+    // ANK <--
 
     companion object {
         // KMK -->

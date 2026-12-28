@@ -148,6 +148,9 @@ internal fun GlobalSearchContent(
                             ),
                     // KMK <--
                     subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
+                    // ANK -->
+                    isTorrent = domainSource.installedExtension?.isTorrent == true,
+                    // ANK <--
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
                 ) {

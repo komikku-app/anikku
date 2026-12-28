@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,6 +100,12 @@ private val defaultContent: @Composable RowScope.(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+
+            // ANK -->
+            if (source.installedExtension?.isTorrent == true) {
+                TorrentIcon(modifier = Modifier.align(Alignment.CenterVertically))
+            }
+            // ANK <--
         }
         // KMK <--
     }

@@ -9,8 +9,11 @@
     <string name="pref_category_torrentserver">TorrentServer Preferences</string>
     <string name="pref_torrentserver_port">TorrentServer Port</string>
     <string name="torrentserver_is_running">Torrent Server is running</string>
+    <string name="torrentserver_not_responding">Torrent Server is not responding</string>
     <string name="pref_torrent_trackers">Torrent Trackers</string>
     <string name="pref_reset_torrent_trackers_string">Reset default torrent trackers string</string>
+    <string name="ext_torrent_short">Torrent</string>
+    <string name="ext_info_type">Type</string>
 
     <!-- FlareSolverr -->
     <string name="flare_solver_user_agent_update_success">FlareSolverr is working. User agent updated. Please restart the app</string>
@@ -194,6 +197,8 @@
     <!-- Discord section -->
     <string name="discord_download_button_anime">Watch on %s</string>
     <string name="discord_app_description_anime">Anikku - an anime watching app</string>
+    <string name="discord_rpc_login_rejected">Rich Presence stopped. Please log in to Discord again</string>
+    <string name="discord_rpc_connection_refused">Rich Presence stopped. Discord refused the connection (%d)</string>
     <string name="show_episodes_titles_title">Show Episodes Titles</string>
     <string name="show_episodes_titles_subtitle">Show the title of the episode you are watching</string>
     <string name="video">Video</string>

@@ -9,7 +9,11 @@ import tachiyomi.domain.manga.interactor.UpdateMergedSettings
 import tachiyomi.domain.manga.model.MergeMangaSettingsUpdate
 
 class MergedMangaDedupeModeMigration : Migration {
-    override val version: Float = 77f
+    // ANK -->
+    // Komikku ran this at its versionCode 77; Anikku's enum shift shipped in 0.1.6 (versionCode 6).
+    // 77f never ran here. 6f runs it only for users upgrading from <=0.1.5, whose values are all old-style.
+    override val version: Float = 6f
+    // ANK <--
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean = withIOContext {
         val handler = migrationContext.get<DatabaseHandler>() ?: return@withIOContext false

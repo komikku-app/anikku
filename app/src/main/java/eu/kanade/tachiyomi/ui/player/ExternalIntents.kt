@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateJob
 import eu.kanade.domain.track.service.TrackPreferences
@@ -84,6 +84,14 @@ class ExternalIntents {
         chosenVideo: Video?,
     ): Intent? {
         if (!initAnime(animeId, episodeId)) return null
+        // ANK -->
+        // This instance is shared, so another external play can replace these fields while this one is suspended.
+        // initAnime sets them together and nothing suspends before this copy, so this is one anime's set.
+        // Keep it, or Discord could get one anime's NSFW check with another anime's title and cover.
+        val anime = anime
+        val source = source
+        val episode = episode
+        // ANK <--
         val hosters = EpisodeLoader.getHosters(episode, anime, source)
 
         val video = chosenVideo
@@ -99,7 +107,9 @@ class ExternalIntents {
             DiscordRPCService.setPlayerActivity(
                 context = context,
                 playerData = PlayerData(
-                    incognitoMode = source.isNsfw() || basePreferences.incognitoMode().get(),
+                    // ANK -->
+                    incognitoMode = source.isNsfw(anime.id) || getIncognitoState.await(source.id, anime.id),
+                    // ANK <--
                     animeId = anime.id,
                     // AM (CU)>
                     animeTitle = anime.ogTitle,
@@ -124,9 +134,15 @@ class ExternalIntents {
     }
 
     suspend fun initAnime(animeId: Long, episodeId: Long): Boolean {
-        anime = getAnime.await(animeId) ?: return false
-        source = sourceManager.get(anime.source) ?: return false
-        episode = getEpisodesByAnimeId.await(anime.id).find { it.id == episodeId } ?: return false
+        // ANK -->
+        // Set the fields together, so a call running at the same time can't leave one anime with another's episode
+        val anime = getAnime.await(animeId) ?: return false
+        val source = sourceManager.get(anime.source) ?: return false
+        val episode = getEpisodesByAnimeId.await(anime.id).find { it.id == episodeId } ?: return false
+        this.anime = anime
+        this.source = source
+        this.episode = episode
+        // ANK <--
 
         this.animeId = animeId
         this.episodeId = episodeId
@@ -407,6 +423,9 @@ class ExternalIntents {
         if (animeId == null || episodeId == null) return
 
         val anime = anime
+        // ANK -->
+        val source = source
+        // ANK <--
         val currentExtEpisode = episode
         val currentPosition: Long
         val duration: Long
@@ -440,20 +459,33 @@ class ExternalIntents {
         launchIO {
             // AM (DISCORD) -->
             with(DiscordRPCService) {
-                discordScope.launchIO { setScreen(context) }
+                // ANK -->
+                requestScreen(context)
+                // ANK <--
             }
             // <-- AM (DISCORD)
+            // ANK -->
+            // Global or the anime's per-extension incognito, like the internal player
+            val incognito = getIncognitoState.await(source.id, anime.id)
+            // ANK <--
             if (cause == "playback_completion" || (currentPosition == duration && duration == 0L)) {
                 saveEpisodeProgress(
                     currentExtEpisode,
                     anime,
                     currentExtEpisode.totalSeconds,
                     currentExtEpisode.totalSeconds,
+                    // ANK -->
+                    incognito,
+                    // ANK <--
                 )
             } else {
-                saveEpisodeProgress(currentExtEpisode, anime, currentPosition, duration)
+                // ANK -->
+                saveEpisodeProgress(currentExtEpisode, anime, currentPosition, duration, incognito)
+                // ANK <--
             }
-            saveEpisodeHistory(currentExtEpisode)
+            // ANK -->
+            saveEpisodeHistory(currentExtEpisode, incognito)
+            // ANK <--
         }
     }
 
@@ -470,15 +502,19 @@ class ExternalIntents {
     private val playerPreferences: PlayerPreferences = Injekt.get()
     private val downloadPreferences: DownloadPreferences = Injekt.get()
     private val trackPreferences: TrackPreferences = Injekt.get()
-    private val basePreferences: BasePreferences by injectLazy()
+    // ANK -->
+    private val getIncognitoState: GetIncognitoState by injectLazy()
+    // ANK <--
 
+    // ANK -->
     /**
      * Saves this episode's last seen history if incognito mode isn't on.
      *
      * @param currentEpisode the episode to update.
      */
-    private suspend fun saveEpisodeHistory(currentEpisode: Episode) {
-        if (basePreferences.incognitoMode().get()) return
+    private suspend fun saveEpisodeHistory(currentEpisode: Episode, incognito: Boolean) {
+        if (incognito) return
+        // ANK <--
         upsertHistory.await(
             HistoryUpdate(currentEpisode.id, Date(), 0),
         )
@@ -498,8 +534,11 @@ class ExternalIntents {
         anime: Anime,
         lastSecondSeen: Long,
         totalSeconds: Long,
+        // ANK -->
+        incognito: Boolean,
     ) {
-        if (basePreferences.incognitoMode().get()) return
+        if (incognito) return
+        // ANK <--
         val currEp = currentEpisode ?: return
 
         if (totalSeconds > 0L) {

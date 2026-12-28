@@ -184,7 +184,9 @@ data object UpdatesTab : Tab {
 
                 // AM (DISCORD) -->
                 with(DiscordRPCService) {
-                    discordScope.launchIO { setScreen(context, DiscordScreen.UPDATES) }
+                    // ANK -->
+                    requestScreen(context, DiscordScreen.UPDATES)
+                    // ANK <--
                 }
                 // <-- AM (DISCORD)
             }

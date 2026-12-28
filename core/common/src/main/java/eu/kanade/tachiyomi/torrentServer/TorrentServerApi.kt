@@ -16,7 +16,9 @@ import java.io.InputStream
 
 object TorrentServerApi {
     private val network: NetworkHelper by injectLazy()
-    private val hostUrl = TorrentServerUtils.hostUrl
+    // ANK -->
+    private val hostUrl get() = TorrentServerUtils.hostUrl
+    // ANK <--
 
     @Suppress("TooGenericExceptionCaught")
     fun echo(): String {
