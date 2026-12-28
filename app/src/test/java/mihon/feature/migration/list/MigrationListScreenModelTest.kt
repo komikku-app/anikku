@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.SManga
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -127,5 +128,35 @@ class MigrationListScreenModelTest {
             coEvery { getSearchAnime(any(), any(), any()) } coAnswers { timeOut() }
         }
         searchResult(source) shouldBe SearchResult.NotFound
+    }
+
+    private val currentWithEpisodes = current.copy(fetchType = FetchType.Episodes)
+
+    @Test
+    fun `a match without episodes whose details have seasons doesn't take an entry with episodes`() {
+        val source = mockk<CatalogueSource>(relaxed = true) {
+            coEvery { getSearchAnime(any(), any(), any()) } returns results()
+            coEvery { getEpisodeList(any()) } throws IllegalStateException()
+            coEvery { getAnimeDetails(any()) } answers {
+                detailsRequested = true
+                SManga.create()
+            }
+        }
+        // With a cover, as the details of a match without one are requested anyway
+        val withSeasons = found.copy(fetchType = FetchType.Seasons, ogThumbnailUrl = "/cover")
+        val result = searchResult(source, currentWithEpisodes, foundAfterDetails = withSeasons)
+        (result as? SearchResult.MismatchedFetchType)?.anime shouldBe withSeasons
+    }
+
+    @Test
+    fun `a match with episodes is used without asking for its details`() {
+        val source = mockk<CatalogueSource>(relaxed = true) {
+            coEvery { getSearchAnime(any(), any(), any()) } returns results()
+            coEvery { getEpisodeList(any()) } returns emptyList()
+        }
+        val withCover = found.copy(ogThumbnailUrl = "/cover")
+        val result = searchResult(source, currentWithEpisodes, withCover, episodes = listOf(Chapter.create()))
+        (result as? SearchResult.Success)?.manga shouldBe withCover
+        coVerify(exactly = 0) { source.getAnimeDetails(any()) }
     }
 }

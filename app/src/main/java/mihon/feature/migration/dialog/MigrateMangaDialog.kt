@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,22 +29,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.core.screen.Screen
+import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.hasCustomBackground
 import eu.kanade.domain.manga.model.hasCustomCover
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.manga.components.IndicatorSize
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
+import logcat.LogPriority
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.feature.common.utils.getLabel
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
@@ -71,7 +81,12 @@ internal fun Screen.MigrateMangaDialog(
         screenModel.init(current, target)
     }
     val state by screenModel.state.collectAsState()
+
     // AY -->
+    // ANK -->
+    @Suppress("NAME_SHADOWING")
+    val target = state.target?.takeIf { it.id == target.id } ?: target
+    // ANK <--
     val canMigrate = remember(current.fetchType, target.fetchType) { current.fetchType == target.fetchType }
     // <-- AY
 
@@ -94,7 +109,10 @@ internal fun Screen.MigrateMangaDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 // AY -->
-                if (canMigrate) {
+                // ANK -->
+                if (state.isCheckingTarget) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                } else /* ANK <-- */ if (canMigrate) {
                     // <-- AY
                     state.applicableFlags.fastForEach { flag ->
                         LabeledCheckbox(
@@ -163,7 +181,7 @@ internal fun Screen.MigrateMangaDialog(
                 Spacer(modifier = Modifier.weight(1f))
 
                 // AY -->
-                if (canMigrate) {
+                if (canMigrate/* ANK --> */ && !state.isCheckingTarget/* ANK <-- */) {
                     // <-- AY
                     TextButton(
                         onClick = {
@@ -199,6 +217,12 @@ private class MigrateDialogScreenModel(
     // <-- AY
     private val downloadManager: DownloadManager = Injekt.get(),
     private val migrateManga: MigrateMangaUseCase = Injekt.get(),
+    // ANK -->
+    private val sourceManager: SourceManager = Injekt.get(),
+    private val updateManga: UpdateManga = Injekt.get(),
+    private val getManga: GetManga = Injekt.get(),
+    private val getChaptersByMangaId: GetChaptersByMangaId = Injekt.get(),
+    // ANK <--
 ) : StateScreenModel<MigrateDialogScreenModel.State>(State()) {
 
     fun init(current: Manga, target: Manga) {
@@ -231,9 +255,45 @@ private class MigrateDialogScreenModel(
                 applicableFlags = applicableFlags,
                 selectedFlags = selectedFlags,
                 isMigrated = false,
+                // ANK -->
+                isCheckingTarget = false,
+                // ANK <--
             )
         }
+        // ANK -->
+        checkTargetForSeasons(current, target)
+        // ANK <--
     }
+
+    // ANK -->
+    /**
+     * Some sources only tell that an entry has seasons in its details, so save those before comparing the types.
+     * A target with stored episodes can take those of [current], so it doesn't need the request.
+     */
+    private fun checkTargetForSeasons(current: Manga, target: Manga) {
+        if (target.fetchType != FetchType.Episodes) return
+        mutableState.update { it.copy(isCheckingTarget = true) }
+        screenModelScope.launchIO {
+            if (current.fetchType == FetchType.Episodes && getChaptersByMangaId.await(target.id).isNotEmpty()) {
+                mutableState.update { if (it.target?.id == target.id) it.copy(isCheckingTarget = false) else it }
+                return@launchIO
+            }
+            try {
+                val details = sourceManager.getOrStub(target.source).getAnimeDetails(target.toSManga())
+                updateManga.awaitUpdateFromSource(target, details, true)
+            } catch (e: Throwable) {
+                // Only stop when the dialog is closed, not when a timeout of the extension throws the same exception
+                ensureActive()
+                logcat(LogPriority.ERROR, e)
+            }
+            val updatedTarget = getManga.await(target.id) ?: target
+            mutableState.update {
+                // Another target may have been picked meanwhile
+                if (it.target?.id == target.id) it.copy(target = updatedTarget, isCheckingTarget = false) else it
+            }
+        }
+    }
+    // ANK <--
 
     fun toggleSelection(flag: MigrationFlag) {
         mutableState.update {
@@ -269,5 +329,8 @@ private class MigrateDialogScreenModel(
         val selectedFlags: Set<MigrationFlag> = emptySet(),
         val isMigrating: Boolean = false,
         val isMigrated: Boolean = false,
+        // ANK -->
+        val isCheckingTarget: Boolean = false,
+        // ANK <--
     )
 }
