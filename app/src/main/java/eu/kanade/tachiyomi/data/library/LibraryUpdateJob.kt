@@ -18,6 +18,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import eu.kanade.domain.anime.interactor.SyncSeasonsWithSource
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
@@ -58,6 +60,7 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.anime.model.NoSeasonsException
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.episode.model.NoEpisodesException
@@ -123,6 +126,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     // AY -->
     private val getAnimeSeasonsByParentId: GetAnimeSeasonsByParentId = Injekt.get()
     // <-- AY
+
+    // ANK -->
+    private val syncSeasonsWithSource: SyncSeasonsWithSource = Injekt.get()
+    // ANK <--
 
     // SY -->
     private val getMergedMangaForDownloading: GetMergedMangaForDownloading = Injekt.get()
@@ -444,7 +451,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                     manga,
                                 ) {
                                     try {
-                                        val newChapters = updateManga(manga, fetchWindow)
+                                        val newChapters = /* ANK --> */ updateMangaOrFindSeasons(libraryManga, fetchWindow) /* ANK <-- */
                                             .sortedByDescending { it.sourceOrder }
 
                                         if (newChapters.isNotEmpty()) {
@@ -465,6 +472,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                         val errorMessage = when (e) {
                                             is NoEpisodesException ->
                                                 context.stringResource(AYMR.strings.no_episodes_error)
+                                            // ANK -->
+                                            is NoSeasonsException ->
+                                                context.stringResource(AYMR.strings.no_seasons_error)
+                                            // ANK <--
                                             // failedUpdates will already have the source,
                                             // don't need to copy it into the message
                                             is SourceNotInstalledException -> context.stringResource(
@@ -522,6 +533,42 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         downloadManager.downloadChapters(manga, chapters, false)
     }
 
+    // ANK -->
+    /**
+     * Update an entry, and when that fails while it has no episodes, or none at the source anymore, check whether its
+     * details say that it has seasons instead. Some sources only tell it there, and the update doesn't ask for them
+     * unless it refreshes the metadata.
+     */
+    private suspend fun updateMangaOrFindSeasons(
+        libraryManga: LibraryManga,
+        fetchWindow: Pair<Long, Long>,
+    ): List<Chapter> {
+        val manga = libraryManga.manga
+        return try {
+            updateManga(manga, fetchWindow)
+        } catch (e: Throwable) {
+            // Only stop when the update is cancelled, not when a timeout of the extension throws the same exception
+            currentCoroutineContext().ensureActive()
+            val mayHaveSeasons = manga.fetchType == FetchType.Episodes &&
+                (libraryManga.totalChapters == 0L || e is NoEpisodesException) &&
+                manga.parentId == null &&
+                manga.source != MERGED_SOURCE_ID
+            if (!mayHaveSeasons || libraryPreferences.autoUpdateMetadata().get()) throw e
+
+            try {
+                val networkManga = sourceManager.getOrStub(manga.source).getMangaDetails(manga.toSManga())
+                updateManga.awaitUpdateFromSource(manga, networkManga, manualFetch = false, coverCache, backgroundCache)
+            } catch (detailsError: Throwable) {
+                currentCoroutineContext().ensureActive()
+                logcat(LogPriority.ERROR, detailsError)
+                throw e
+            }
+            if (getManga.await(manga.id)?.fetchType != FetchType.Seasons) throw e
+            updateManga(manga, fetchWindow)
+        }
+    }
+    // ANK <--
+
     /**
      * Updates the chapters for the given manga and adds them to the database.
      *
@@ -543,6 +590,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             return source.fetchChaptersAndSync(manga, false)
         }
 
+        // ANK -->
+        // An entry with seasons, which the details may have just turned this into, has no episodes to find.
+        // Store its seasons instead, as the next updates only look at those which are stored
+        val updatedManga = getManga.await(manga.id)
+        if (updatedManga?.fetchType == FetchType.Seasons) {
+            val seasons = source.getSeasonList(updatedManga.toSManga())
+            syncSeasonsWithSource.await(seasons, updatedManga, source, false, fetchWindow)
+            return emptyList()
+        }
+        // ANK <--
+
         val chapters = source.getChapterList(manga.toSManga())
 
         // Get manga from database to account for if it was removed during the update and
@@ -551,7 +609,23 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             /* AY --> */ it.parentId != null || /* <-- AY */ it.favorite
         } ?: return emptyList()
 
-        return syncChaptersWithSource.await(chapters, dbManga, source, false, fetchWindow)
+        // ANK -->
+        // Opening the entry may have turned it into one with seasons while the source sent its episodes
+        if (dbManga.fetchType == FetchType.Seasons) return emptyList()
+        // ANK <--
+
+        val newChapters = syncChaptersWithSource.await(chapters, dbManga, source, false, fetchWindow)
+
+        // ANK -->
+        // Or while they were being stored
+        val syncedManga = getManga.await(manga.id)
+        if (syncedManga?.fetchType == FetchType.Seasons) {
+            updateManga.removeLateEpisodes(syncedManga)
+            return emptyList()
+        }
+        // ANK <--
+
+        return newChapters
     }
 
     private suspend fun withUpdateNotification(
