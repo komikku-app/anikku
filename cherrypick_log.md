@@ -51,7 +51,7 @@ How to update / review: [.claude/skills/cherrypick-log/README.md](.claude/skills
 |   | [8b6c2b20e5](https://github.com/animiruorg/animiru/commit/8b6c2b20e57e8813a3cbeba4099527239400fb05) | animiru | 2026-10-29 | remove unused strings | Secozzi |  |  |
 |   | [9c62ed3681](https://github.com/animiruorg/animiru/commit/9c62ed368155b65cf71fdd4de931134e6e4c1d3b) | animiru | 2026-10-29 | restore: Add support for restoring legacy backups | Secozzi |  |  |
 |   | [48aeb2d71d](https://github.com/animiruorg/animiru/commit/48aeb2d71d92f182d09e3c493a460fb075e732af) | animiru | 2026-10-29 | update some stuff in README | Secozzi |  |  |
-|   | [b650070dbf](https://github.com/animiruorg/animiru/commit/b650070dbf816ca331274d6e916f0052a645aeac) | animiru | 2026-10-29 | change to gplv3 license | Secozzi |  |  |
+| O | [b650070dbf](https://github.com/animiruorg/animiru/commit/b650070dbf816ca331274d6e916f0052a645aeac) | animiru | 2026-10-29 | change to gplv3 license | Secozzi |  |  |
 |   | [fbf8d15c61](https://github.com/animiruorg/animiru/commit/fbf8d15c61d3a8fe93e295f68b7735aa7361aaa3) | animiru | 2026-10-29 | Remove some superfluous options (#256) | Secozzi |  |  |
 |   | [a47745bb8c](https://github.com/animiruorg/animiru/commit/a47745bb8cdf27bbc694dfb95b5e5745eb68d365) | animiru | 2026-10-29 | browse: Add loaded extensions to extensions screen & fix navigate back on extensions | Secozzi |  |  |
 |   | [d3f19f4f97](https://github.com/animiruorg/animiru/commit/d3f19f4f97eda9878f223b3ef1eadf5ee73d94a7) | animiru | 2026-10-29 | entry: fix cover not being used as background if background_url is missing (#255) | Secozzi |  |  |
