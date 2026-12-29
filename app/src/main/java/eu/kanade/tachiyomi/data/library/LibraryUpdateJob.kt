@@ -246,6 +246,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                             else -> true
                         }
                 }
+                // ANK -->
+                // An entry with seasons only updates the list of its seasons, so update their episodes too
+                .flatMap { entry ->
+                    listOf(entry) + getSeasonsToUpdate(entry)
+                        .filterNot { it.manga.updateStrategy == UpdateStrategy.ONLY_FETCH_ONCE && it.totalChapters > 0L }
+                }
+                .distinctBy { it.manga.id }
+            // ANK <--
 
             notifier.showQueueSizeWarningNotificationIfNeeded(mangaToUpdate)
             return
@@ -317,21 +325,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
 
         // AY -->
-        val includeSeasons = libraryPreferences.updateSeasonOnLibraryUpdate().get()
         val listToUpdateWithSeasons = listToUpdate.flatMap { libAnime ->
             when (libAnime.manga.fetchType) {
-                FetchType.Seasons -> {
-                    if (includeSeasons) {
-                        val seasons = getAnimeSeasonsByParentId.await(libAnime.manga.id)
-                        seasons
-                            .filter { s ->
-                                s.anime.fetchType == FetchType.Episodes && !s.anime.favorite
-                            }
-                            .map { it.toLibraryAnime() }
-                    } else {
-                        emptyList()
-                    }
-                }
+                FetchType.Seasons -> /* ANK --> */ getSeasonsToUpdate(libAnime) /* ANK <-- */
                 FetchType.Episodes -> listOf(libAnime)
             }
         }
@@ -411,6 +407,22 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
         }
     }
+
+    // ANK -->
+    /**
+     * The seasons to update for an entry with seasons, except those which are in the library themselves. While none
+     * are stored, such as when the source failed to list them, that is the entry itself, as its update stores them.
+     */
+    private suspend fun getSeasonsToUpdate(libraryManga: LibraryManga): List<LibraryManga> {
+        if (libraryManga.manga.fetchType != FetchType.Seasons) return emptyList()
+        val seasons = getAnimeSeasonsByParentId.await(libraryManga.manga.id)
+        if (seasons.isEmpty()) return listOf(libraryManga)
+        if (!libraryPreferences.updateSeasonOnLibraryUpdate().get()) return emptyList()
+        return seasons
+            .filter { it.anime.fetchType == FetchType.Episodes && !it.anime.favorite }
+            .map { it.toLibraryAnime() }
+    }
+    // ANK <--
 
     /**
      * Method that updates manga in [mangaToUpdate]. It's called in a background thread, so it's safe
