@@ -259,6 +259,18 @@ class DownloadManager(
         }
     }
 
+    // ANK -->
+    /**
+     * Like [getDownloadCount], but looks at the files: the cache counts nothing while it is still being built.
+     * It is also true when the downloads can't be read, as there may be some then.
+     * It is slower, so only use it when missing a download would lose it.
+     */
+    fun mayHaveDownloads(manga: Manga): Boolean {
+        if (manga.source == LocalSource.ID) return getDownloadCount(manga) > 0
+        return provider.mayHaveDownloads(manga, sourceManager.getOrStub(manga.source))
+    }
+    // ANK <--
+
     /**
      * Returns the size of downloaded episodes.
      */

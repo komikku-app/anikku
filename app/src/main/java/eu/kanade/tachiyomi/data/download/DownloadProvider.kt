@@ -12,6 +12,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.storage.service.StorageManager
+import tachiyomi.domain.storage.service.StorageManager.Companion.isAccessibleDirectory
 import tachiyomi.i18n.ank.AMR
 import tachiyomi.source.local.io.LocalSourceFileSystem
 import tachiyomi.source.local.isLocal
@@ -99,6 +100,24 @@ class DownloadProvider(
         val sourceDir = findSourceDir(source)
         return sourceDir?.findFile(getMangaDirName(mangaTitle))
     }
+
+    // ANK -->
+    /**
+     * Whether files of a manga are downloaded, or may be because the downloads directory can't be read,
+     * such as when the SD card is removed or the app lost its permission to the storage folder.
+     *
+     * @param manga the manga to query.
+     * @param source the source of the manga.
+     */
+    fun mayHaveDownloads(manga: Manga, source: Source): Boolean {
+        val hasFiles = findMangaDir(manga.ogTitle, source)
+            ?.listFiles()
+            .orEmpty()
+            .any { !it.name.orEmpty().startsWith('.') && !it.name.orEmpty().endsWith(Downloader.TMP_DIR_SUFFIX) }
+        // Check the directory last, as the storage may have gone away while looking for the files
+        return hasFiles || downloadsDir?.isAccessibleDirectory != true
+    }
+    // ANK <--
 
     /**
      * Returns the download directory for a chapter if it exists.

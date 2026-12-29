@@ -387,7 +387,12 @@ class MangaScreenModel(
                 // SY <--
                 .flowWithLifecycle(lifecycle)
                 .collectLatest { (manga, chapters/* AY --> */, seasons/* <-- AY */ /* SY --> */, mergedData /* SY <-- */) ->
-                    val chapterItems = chapters.toChapterListItems(manga /* SY --> */, mergedData /* SY <-- */)
+                    // ANK -->
+                    // It may still have episodes from before it had seasons, which it doesn't list or resume
+                    val listedChapters = if (manga.fetchType == FetchType.Seasons) emptyList() else chapters
+                    // ANK <--
+                    val chapterItems = /* ANK --> */ listedChapters /* ANK <-- */
+                        .toChapterListItems(manga /* SY --> */, mergedData /* SY <-- */)
                     updateSuccessState {
                         it.copy(
                             manga = manga,
@@ -703,6 +708,8 @@ class MangaScreenModel(
         if (!fetchDetails || oldFetchType == FetchType.Seasons) return@coroutineScope
         val newManga = getMangaAndChaptersAndSeasons.awaitManga(mangaId)
         if (newManga.fetchType == FetchType.Seasons) {
+            // Details which took long may have arrived while its episodes were being stored, so remove those again
+            withIOContext { updateManga.removeLateEpisodes(newManga) }
             updateSuccessState { it.copy(manga = newManga) }
             fetchSeasonsFromSource(manualFetch)
         }

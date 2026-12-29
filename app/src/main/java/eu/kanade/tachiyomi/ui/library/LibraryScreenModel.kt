@@ -22,6 +22,7 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.components.SEARCH_DEBOUNCE_MILLIS
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
 import eu.kanade.presentation.manga.DownloadAction
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.cache.BackgroundCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
@@ -848,6 +849,10 @@ class LibraryScreenModel(
     }
 
     suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
+        // ANK -->
+        // It may still have episodes from before it had seasons, which it no longer lists
+        if (manga.fetchType == FetchType.Seasons) return null
+        // ANK <--
         // SY -->
         val mergedManga = getMergedMangaById.await(manga.id).associateBy { it.id }
         return if (manga.id == MERGED_SOURCE_ID) {
@@ -911,6 +916,10 @@ class LibraryScreenModel(
                 }
 
                 // SY <--
+                // ANK -->
+                // It may still have episodes from before it had seasons, which it no longer lists
+                if (manga.fetchType == FetchType.Seasons) return@forEach
+                // ANK <--
                 val chapters = getNextChapters.await(manga.id)
                     .fastFilterNot { chapter ->
                         downloadManager.getQueuedDownloadOrNull(chapter.id) != null ||
