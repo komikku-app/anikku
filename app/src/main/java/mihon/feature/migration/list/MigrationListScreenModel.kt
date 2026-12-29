@@ -177,6 +177,12 @@ class MigrationListScreenModel(
                             async innerAsync@{
                                 sourceSemaphore.withPermit {
                                     val result = searchSource(manga.manga, source, deepSearchMode)
+                                    // ANK -->
+                                    if (manga.manga.fetchType == FetchType.Seasons) {
+                                        // There are no episodes to compare, so take the first one with seasons
+                                        return@innerAsync result?.takeIf { it.first.fetchType == FetchType.Seasons }
+                                    }
+                                    // ANK <--
                                     if (result == null || result.second.chapterCount == 0) return@innerAsync null
                                     result
                                 }
@@ -230,6 +236,10 @@ class MigrationListScreenModel(
             }
             if (result != null &&
                 hideWithoutUpdates &&
+                // ANK -->
+                // Entries with seasons have no episodes to compare
+                manga.manga.fetchType != FetchType.Seasons &&
+                // ANK <--
                 (result.second.latestChapter ?: 0.0) <= (manga.latestChapter ?: 0.0)
             ) {
                 removeManga(manga)
