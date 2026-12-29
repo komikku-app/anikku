@@ -15,7 +15,7 @@
     <string name="flare_solver_error_webview">WebView দিয়ে সমাধান করতে ত্রুটি</string>
     <string name="pref_enable_flare_solverr">FlareSolverr সক্রিয় করুন</string>
     <string name="pref_enable_flare_solverr_summary">Cloudflare-এর অ্যান্টি-বট সুরক্ষা বাইপাস করতে FlareSolverr ব্যবহার করুন</string>
-    <string name="pref_flare_solverr_url">FlareSolverr URL</string>
+    <string name="pref_flare_solverr_url">FlareSolverr ইউআরএল</string>
     <string name="login_failed">লগইন ব্যর্থ হয়েছে</string>
     <string name="pref_security">নিরাপত্তা</string>
     <string name="onboarding_permission_crashlytics">ক্র্যাশ লগ পাঠান</string>
@@ -201,4 +201,9 @@
     <string name="skipped_reason_not_started_episode">কোনো পর্ব দেখা না হওয়ায় এড়িয়ে যাওয়া হয়েছে</string>
     <string name="action_clear_anime">অ্যানিমে পরিষ্কার করুন</string>
     <string name="episodes_from_database">ডাটাবেস থেকে পর্ব ও হিস্ট্রি</string>
+    <string name="discord_rpc_login_rejected">রিচ প্রেজেন্স বন্ধ হয়ে গেছে। অনুগ্রহ করে Discord-এ আবার লগ ইন করুন</string>
+    <string name="discord_rpc_connection_refused">রিচ প্রেজেন্স বন্ধ হয়ে গেছে। Discord কানেকশন প্রত্যাখ্যান করেছে (%d)</string>
+    <string name="torrentserver_not_responding">টরেন্ট সার্ভার সাড়া দিচ্ছে না</string>
+    <string name="ext_torrent_short">টরেন্ট</string>
+    <string name="ext_info_type">ধরন</string>
 </resources>
