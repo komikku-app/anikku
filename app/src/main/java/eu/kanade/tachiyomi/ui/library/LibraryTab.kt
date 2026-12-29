@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.presentation.track.TrackerLibraryScreen
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.util.system.toast
 import exh.recs.RecommendsScreen
@@ -182,6 +183,9 @@ data object LibraryTab : Tab {
                     // SY -->
                     isSyncEnabled = state.isSyncEnabled,
                     // SY <--
+                    onClickTrackerLibrary = {
+                        navigator.push(TrackerLibraryScreen())
+                    },
                     searchQuery = state.searchQuery,
                     onSearchQueryChange = screenModel::search,
                     onInvalidateDownloadCache = { context ->

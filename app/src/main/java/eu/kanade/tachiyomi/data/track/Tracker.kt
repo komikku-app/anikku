@@ -94,4 +94,12 @@ interface Tracker {
     // KMK -->
     fun hasNotStartedReading(status: Long): Boolean
     // KMK <--
+
+    // ANK -->
+    /**
+     * Fetches all library entries from this tracker service.
+     * Returns an empty list by default; override in trackers that support it.
+     */
+    suspend fun getLibrary(): List<tachiyomi.domain.track.model.Track> = emptyList()
+    // ANK <--
 }

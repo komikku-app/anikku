@@ -244,4 +244,10 @@
 
     <string name="action_clear_anime">Clear anime</string>
     <string name="episodes_from_database">Episodes &amp; History from Database</string>
+
+    <!-- Tracker Library -->
+    <string name="tracker_library_no_trackers">No trackers connected</string>
+    <string name="tracker_library_empty">No entries found</string>
+    <string name="tracker_library_empty_subtitle">Connect a tracker to see your entries here</string>
+    <string name="tracker_library_title">Tracker Library</string>
 </resources>
