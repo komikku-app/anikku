@@ -1573,6 +1573,8 @@ class PlayerViewModel @JvmOverloads constructor(
                 _currentSource.update { _ -> source }
                 // ANK -->
                 incognitoMode = getIncognitoState.await(source.id, anime.id)
+                // Leaving the player saves it too, but UpdateManga must know before that the episode is in use
+                saveEpisodeHistory(episode, incognitoMode)
                 // ANK <--
 
                 updateEpisode(episode)

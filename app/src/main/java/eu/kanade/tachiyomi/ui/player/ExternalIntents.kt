@@ -91,6 +91,8 @@ class ExternalIntents {
         val anime = anime
         val source = source
         val episode = episode
+        // The player only reports back once it is closed, but UpdateManga must know before that the episode is in use
+        saveEpisodeHistory(episode, getIncognitoState.await(source.id, anime.id))
         // ANK <--
         val hosters = EpisodeLoader.getHosters(episode, anime, source)
 
