@@ -203,9 +203,11 @@ class MigrationListScreenModel(
                 try {
                     val newManga = sourceManager.getOrStub(result.first.source).getMangaDetails(result.first.toSManga())
                     updateManga.awaitUpdateFromSource(result.first, newManga, true)
-                } catch (e: CancellationException) {
-                    throw e
                 } catch (_: Exception) {
+                    // ANK -->
+                    // A timeout of the extension also throws a CancellationException, and must not end the search
+                    currentCoroutineContext().ensureActive()
+                    // ANK <--
                 }
             }
 
@@ -262,9 +264,11 @@ class MigrationListScreenModel(
                 logcat(LogPriority.ERROR, e)
             }
             localManga to getChapterInfo(localManga.id)
-        } catch (e: CancellationException) {
-            throw e
         } catch (_: Exception) {
+            // ANK -->
+            // A timeout of the extension also throws a CancellationException, and must not end the search
+            currentCoroutineContext().ensureActive()
+            // ANK <--
             null
         }
     }
