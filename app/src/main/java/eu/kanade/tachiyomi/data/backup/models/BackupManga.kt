@@ -68,6 +68,21 @@ data class BackupManga(
     @ProtoNumber(804) var customDescription: String? = null,
     @ProtoNumber(805) var customGenre: List<String>? = null,
 ) {
+    // ANK -->
+    /**
+     * The episodes to restore into an entry with the type [localFetchType]. UpdateManga removes the unused
+     * episodes of an entry which turns into one with seasons, so don't bring those back from an older backup
+     * or another device.
+     */
+    fun getEpisodesToRestore(localFetchType: FetchType): List<BackupChapter> {
+        if (localFetchType != FetchType.Seasons) return episodes
+        // An episode keeps its history when it is marked as unseen again, and the history can't be restored without it.
+        // Removing it from the history only resets the date, so a watch time may be left
+        val urlsWithHistory = history.filter { it.lastRead > 0L }.map { it.url }.toSet()
+        return episodes.filter { it.seen || it.bookmark || it.lastSecondSeen > 0L || it.url in urlsWithHistory }
+    }
+    // ANK <--
+
     fun getMangaImpl(): Manga {
         return Manga.create().copy(
             url = this@BackupManga.url,

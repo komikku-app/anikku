@@ -2,8 +2,10 @@ package eu.kanade.tachiyomi.data.sync
 
 import android.content.Context
 import android.net.Uri
+import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.sync.models.SyncSettings
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
@@ -50,6 +52,9 @@ class SyncManager(
         ignoreUnknownKeys = true
     },
     private val getCategories: GetCategories = Injekt.get(),
+    // ANK -->
+    private val updateManga: UpdateManga = Injekt.get(),
+    // ANK <--
 ) {
     private val backupCreator: BackupCreator = BackupCreator(context, false)
     private val notifier: SyncNotifier = SyncNotifier(context)
@@ -319,7 +324,20 @@ class SyncManager(
         }
         val localCategories = getCategories.await(localManga.id).map { it.order }
 
-        if (areChaptersDifferent(localChapters, remoteManga.episodes)) {
+        // ANK -->
+        // A restore only brings the used episodes back into an entry with seasons, so unused ones on either side
+        // aren't a difference it could settle. History only counts when this device syncs it.
+        val (localEpisodes, remoteEpisodes) = if (localManga.fetchType == FetchType.Seasons) {
+            val includeHistory = syncPreferences.getSyncSettings().history
+            val usedIds = updateManga.getUsedEpisodeIds(localManga, includeHistory)
+            val remote = if (includeHistory) remoteManga else remoteManga.copy(history = emptyList())
+            localChapters.filter { it._id in usedIds } to remote.getEpisodesToRestore(FetchType.Seasons)
+        } else {
+            localChapters to remoteManga.episodes
+        }
+        // ANK <--
+
+        if (areChaptersDifferent(/* ANK --> */ localEpisodes, remoteEpisodes /* ANK <-- */)) {
             return true
         }
 

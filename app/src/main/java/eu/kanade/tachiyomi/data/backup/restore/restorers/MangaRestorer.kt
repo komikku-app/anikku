@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
@@ -111,7 +112,7 @@ class MangaRestorer(
 
             restoreMangaDetails(
                 manga = restoredManga,
-                chapters = backupManga.episodes,
+                chapters = /* ANK --> */ backupManga.getEpisodesToRestore(restoredManga.fetchType) /* ANK <-- */,
                 categories = backupManga.categories,
                 backupCategories = backupCategories,
                 history = backupManga.history,
@@ -137,7 +138,10 @@ class MangaRestorer(
     private suspend fun restoreExistingManga(manga: Manga, dbManga: Manga): Manga {
         return if (manga.version > dbManga.version) {
             updateManga(
-                dbManga.copyFrom(manga).copy(id = dbManga.id, /* AY --> */ parentId = manga.parentId /* <-- AY */),
+                dbManga.copyFrom(manga).copy(id = dbManga.id, /* AY --> */ parentId = manga.parentId /* <-- AY */)
+                    // ANK -->
+                    .checkFetchType(dbManga),
+                // ANK <--
             )
         } else {
             updateManga(
@@ -145,6 +149,24 @@ class MangaRestorer(
             )
         }
     }
+
+    // ANK -->
+    /**
+     * Take the type from a backup or another device. As with the details in [UpdateManga], the seasons type is never
+     * changed back, and isn't taken when [dbManga] is a season itself, or has episodes in use on this device, as they
+     * would no longer show. Used episodes which only the backup has don't matter: they are stored, but the entry
+     * didn't list them there either, and its seasons would be listed nowhere without the type.
+     */
+    internal suspend fun Manga.checkFetchType(dbManga: Manga): Manga {
+        if (dbManga.fetchType == FetchType.Seasons) return copy(fetchType = FetchType.Seasons)
+        if (fetchType != FetchType.Seasons) return this
+        if (dbManga.parentId != null || updateManga.hasUsedEpisodes(dbManga)) {
+            return copy(fetchType = FetchType.Episodes)
+        }
+        updateManga.removeUnusedEpisodes(dbManga)
+        return this
+    }
+    // ANK <--
 
     private fun Manga.copyFrom(newer: Manga): Manga {
         return this.copy(
