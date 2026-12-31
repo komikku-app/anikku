@@ -23,6 +23,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.ank.AMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,6 +45,7 @@ fun LibraryToolbar(
     // SY -->
     isSyncEnabled: Boolean,
     // SY <--
+    onClickTrackerLibrary: () -> Unit,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -68,6 +70,7 @@ fun LibraryToolbar(
         // SY -->
         isSyncEnabled = isSyncEnabled,
         // SY <--
+        onClickTrackerLibrary = onClickTrackerLibrary,
         scrollBehavior = scrollBehavior,
         onInvalidateDownloadCache = onInvalidateDownloadCache,
     )
@@ -87,6 +90,7 @@ private fun LibraryRegularToolbar(
     // SY -->
     isSyncEnabled: Boolean,
     // SY <--
+    onClickTrackerLibrary: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     onInvalidateDownloadCache: (Context) -> Unit,
 ) {
@@ -139,6 +143,11 @@ private fun LibraryRegularToolbar(
                         onClick = {
                             onInvalidateDownloadCache(context)
                         },
+                    ),
+                    AppBar.OverflowAction(
+                        title = stringResource(AMR.strings.tracker_library_title),
+                        icon = Icons.Outlined.List,
+                        onClick = onClickTrackerLibrary,
                     ),
                 ).builder().apply {
                     // SY -->

@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.track.anilist.dto.ALAddAnimeResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAnimeMetadata
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALCurrentUserResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALMediaListCollectionResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALSearchResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALUserListAnimeQueryResult
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
@@ -292,6 +293,60 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
     suspend fun getLibAnime(track: Track, userId: Int): Track {
         return findLibAnime(track, userId) ?: throw Exception("Could not find anime")
     }
+
+    // ANK -->
+    suspend fun getUserMediaList(userId: Int): List<ALUserListItem> {
+        return withIOContext {
+            val query = """
+            |query ($id: Int!) {
+            |  MediaListCollection(userId: $id, type: ANIME) {
+            |    lists {
+            |      name
+            |      entries {
+            |        status
+            |        scoreRaw: score(format: POINT_100)
+            |        progress
+            |        private
+            |        startedAt { year month day }
+            |        completedAt { year month day }
+            |        media {
+            |          id
+            |          title { userPreferred }
+            |          coverImage { large }
+            |          format
+            |          status
+            |          episodes
+            |          averageScore
+            |        }
+            |      }
+            |    }
+            |  }
+            |}
+            |
+            """.trimMargin()
+            val payload = buildJsonObject {
+                put("query", query)
+                putJsonObject("variables") {
+                    put("id", userId)
+                }
+            }
+            with(json) {
+                authClient.newCall(
+                    POST(
+                        API_URL,
+                        body = payload.toString().toRequestBody(jsonMime),
+                    ),
+                )
+                    .awaitSuccess()
+                    .parseAs<ALMediaListCollectionResult>()
+                    .let { result ->
+                        result.data.mediaListCollection.lists
+                            .flatMap { it.entries }
+                    }
+            }
+        }
+    }
+    // ANK <--
 
     fun createOAuth(token: String): ALOAuth {
         return ALOAuth(token, "Bearer", System.currentTimeMillis() + 31536000000, 31536000000)

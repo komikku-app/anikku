@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.anilist
 
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.model.toDbTrack
+import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
@@ -251,4 +252,21 @@ class Anilist(id: Long) : BaseTracker(id, "AniList"), DeletableTracker {
     // KMK -->
     override fun hasNotStartedReading(status: Long): Boolean = status == PLAN_TO_WATCH
     // KMK <--
+
+    // ANK -->
+    override suspend fun getLibrary(): List<tachiyomi.domain.track.model.Track> {
+        return if (!isLoggedIn) emptyList() else {
+            val userId = getUsername().toIntOrNull() ?: return emptyList()
+            api.getUserMediaList(userId)
+                .map { item ->
+                    val dbTrack = item.toALUserAnime().toTrack()
+                    val domainTrack = dbTrack.toDomainTrack(idRequired = false)
+                    domainTrack?.let {
+                        it.copy(coverUrl = item.media.toALAnime().imageUrl)
+                    }
+                }
+                .filterNotNull()
+        }
+    }
+    // ANK <--
 }

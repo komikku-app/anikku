@@ -149,4 +149,8 @@ abstract class BaseTracker(
             withUIContext { Injekt.get<Application>().toast(e.message) }
         }
     }
+
+    // ANK -->
+    override suspend fun getLibrary(): List<tachiyomi.domain.track.model.Track> = emptyList()
+    // ANK <--
 }

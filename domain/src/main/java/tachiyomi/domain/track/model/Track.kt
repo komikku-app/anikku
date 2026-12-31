@@ -17,6 +17,9 @@ data class Track(
     val startDate: Long,
     val finishDate: Long,
     val private: Boolean,
+    // ANK -->
+    val coverUrl: String? = null,
+    // ANK <--
 ) : Serializable {
     val animeId = mangaId
     val lastEpisodeSeen = lastChapterRead
