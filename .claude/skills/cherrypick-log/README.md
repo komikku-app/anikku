@@ -370,6 +370,9 @@ templates). Their note is `AI checked <date>: omitted - version bump only (<file
 [path filters](#path-filters-optional), it also marks `X` the `repo-wide:` rows that turn out not to apply
 (`AI checked <date>: omitted - not repo-wide (<what it changes>)`).
 
+A commit that doesn't apply here but changes strings isn't one for `X`: it stays `?`, with a note naming the strings, so
+that they can still be picked on their own (SKILL.md section 3).
+
 ### Rerunning
 
 - Rows with a status other than empty or `?` (e.g. `O`, a manual `X`) are **never changed**.

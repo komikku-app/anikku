@@ -442,7 +442,13 @@ git diff --cached <base> --stat -- data/src/main/sqldelight/tachiyomi/migrations
 git diff --cached <base> -- . ':!CHANGELOG.md' | grep -n -E '^\+.*(komikku-app/komikku|komikku-app\.github|mihon\.app\b|mihonapp/mihon|animiruorg|quickdesh|aniyomi\.org|aniyomiorg|discord\.gg|\b(Komikku|Mihon|Tachiyomi|TachiyomiSY|Animiru|Aniyomi)\b|@ProtoNumber|override val version|versionCode|versionName|LIB_VERSION_M)'
 git diff --cached <base> --stat -- 'i18n*/src/commonMain/moko-resources/*' ':!i18n*/src/commonMain/moko-resources/base/*'
 git diff --cached <base> -- 'i18n*/src/commonMain/moko-resources/*' | grep -n -i -E '^\+.*(komikku|mihon|tachiyomi|animiru|aniyomi)'
+git diff --cached <base> -- 'i18n*/src/commonMain/moko-resources/*' | grep -n -E '^\+.*(انيوم|آنی.*یوم|אניומי|அனியோம|تاچیوم|ताचियोम|टाचीयोम|টাচি|ತಚಿಯೋಮ|டச்சியோம|ታቺ|তাচিওমি|மிஓன|ميهون|میهون|Михон|কমিককু)'
 ```
+
+The last two search the strings: one for the Latin names, one for the spellings in other alphabets found so far in
+Anikku's and the upstreams' texts (Aniyomi, Tachiyomi, Mihon, then Komikku). A translation can spell a name in a way
+neither knows, so they don't replace reading the texts: for each string whose base text names the app, read every locale
+the pick changes.
 
 `cherrypick_log.md` and `ISSUES.md` must not show up yet: only step 4 changes them. Every other hit needs a reason: a
 migration renumbered, a `CHANGELOG.md` entry only from an Animiru or Aniyomi pick, a URL or name that stays upstream's
