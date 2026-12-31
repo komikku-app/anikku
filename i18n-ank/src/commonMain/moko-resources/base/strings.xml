@@ -216,6 +216,9 @@
     <string name="pref_skip_seen_episodes">Skip episodes marked seen</string>
     <string name="pref_skip_filtered_episodes">Skip filtered episodes</string>
     <string name="pref_skip_dupe_episodes">Skip duplicate episodes</string>
+    <string name="pref_category_long_press">Long press</string>
+    <string name="pref_long_press_menu">Screenshot menu on long press</string>
+    <string name="pref_long_press_menu_summary">Turn this off if the menu opens by accident when you hold and then swipe</string>
     <string name="pref_reset_player_flags">Reset per-series player settings</string>
     <string name="pref_reset_player_flags_summary">Resets skip intro length &amp; next episode airing of all series</string>
     <string name="pref_reset_player_flags_success">All player settings reset</string>

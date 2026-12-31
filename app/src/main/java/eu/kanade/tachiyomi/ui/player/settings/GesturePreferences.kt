@@ -28,6 +28,12 @@ class GesturePreferences(
     fun centerDoubleTapGesture() = preferenceStore.getEnum("pref_center_double_tap", SingleActionGesture.PlayPause)
     fun rightDoubleTapGesture() = preferenceStore.getEnum("pref_right_double_tap", SingleActionGesture.Seek)
 
+    // ANK -->
+    // Long press
+
+    fun longPressMenu() = preferenceStore.getBoolean("pref_long_press_menu", true)
+    // ANK <--
+
     // Media controls
 
     fun mediaPreviousGesture() = preferenceStore.getEnum("pref_media_previous", SingleActionGesture.Switch)
