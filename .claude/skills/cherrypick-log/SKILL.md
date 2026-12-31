@@ -177,6 +177,12 @@ For upstream commit `H` (already fetched locally):
    - **O**: the change is in `master` (cherry-picked, squashed into another commit, or re-implemented).
    - **?**: partly present, conflicts with an Anikku rework, or you can't tell.
    - **empty**: not present.
+   - **Doesn't apply to Anikku, but changes strings** (a manga reader change, a source Anikku doesn't have, that adds or
+     changes texts in any `i18n*/` module, base or translations): **?**, with a note naming the string keys that differ
+     here, so that they can be picked on their own (the cherry-pick skill's two rules for every commit). Compare each key
+     with ours, since a string can be missing in base while its translations are already here. When only the strings are
+     left to pick, start the note with `AI checked <date>: strings only - <keys> in <module>; …`; when some of its code
+     may matter too, say that first and add the keys. For translations alone, name the module and locales.
    Never set **X** here. That is the maintainer's "won't pick" decision. The only exception is
    section 5 (version-bump-only commits).
 
@@ -185,6 +191,7 @@ For upstream commit `H` (already fetched locally):
 ```bash
 python3 $P mark <hash> --status O    --note "AI checked YYYY-MM-DD: present in master <anikku-hash or file> - <why>"
 python3 $P mark <hash> --status '?'  --note "AI checked YYYY-MM-DD: partial - <what is missing>"
+python3 $P mark <hash> --status '?'  --note "AI checked YYYY-MM-DD: strings only - <keys> in <module>; the rest is <what>, not in Anikku"
 python3 $P mark <hash> --status none --note "AI checked YYYY-MM-DD: not found - <what you searched>"
 ```
 

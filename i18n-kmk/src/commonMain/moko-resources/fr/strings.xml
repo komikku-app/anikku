@@ -114,7 +114,7 @@
     <string name="action_copy_to_clipboard_combined_page">Copier la page combinée dans le presse-papiers</string>
     <string name="auto_update_app_disable_auto_download">Ne pas télécharger automatiquement la mise à jour</string>
     <string name="action_remove_merged">Supprimer les entrées originales de la bibliothèque ?</string>
-    <string name="batch_add_description">Compatible : MangaDex, E-H, ExH, nH, 8Muses, Tsumino</string>
+    <string name="batch_add_description">Compatible : MangaDex, E-H, ExH, nH, 8Muses</string>
     <string name="pref_theme_cover_based_style_tonalspot">Tonal</string>
     <string name="pref_theme_cover_based_style_monochrome">Monochrome</string>
     <string name="theme_doom">Doom</string>
@@ -178,7 +178,7 @@
     <string name="discord_status_scrolling">Fait défiler</string>
     <string name="discord_status_messing">Bidouille avec</string>
     <string name="discord_download_button">Lit sur %s</string>
-    <string name="discord_app_description">Komikku - une application de lecture de mangas</string>
+    <string name="discord_app_description">Anikku - une application de lecture de mangas</string>
     <string name="pref_category_discord_customization">Personnalisation de Discord</string>
     <string name="pref_discord_custom_message">Message personnalisé</string>
     <string name="pref_discord_custom_message_summary">Message personnalisé qui s\'affichera sur Discord</string>

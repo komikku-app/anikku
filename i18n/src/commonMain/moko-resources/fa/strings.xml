@@ -157,7 +157,7 @@
     <string name="download_notifier_title_error">خطا</string>
     <string name="download_notifier_downloader_title">سیستم دانلود کننده</string>
     <string name="information_webview_outdated">لطفا برنامه وب نما را برای سازگاری بهتر آپدیت کنید</string>
-    <string name="information_webview_required">وب نما برای تاچیومی مورد نیاز است</string>
+    <string name="information_webview_required">وب نما برای Anikku مورد نیاز است</string>
     <string name="information_cloudflare_bypass_failure">عدم موفقیت در دور زدن کولدفیر</string>
     <string name="color_filter_a_value">opacity</string>
     <string name="color_filter_b_value">آبی</string>

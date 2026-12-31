@@ -97,7 +97,7 @@
     <string name="action_copy_to_clipboard_combined_page">Kopyahin ang pinagsamang pahina sa clipboard</string>
     <string name="auto_update_app_disable_auto_download">Huwag awtomatikong i-download ang update</string>
     <string name="action_remove_merged">Tanggalin ang orihinal na mga tala galing sa aklatan?</string>
-    <string name="batch_add_description">Support: MangaDex, E-H, ExH, nH, 8Muses, Tsumino</string>
+    <string name="batch_add_description">Support: MangaDex, E-H, ExH, nH, 8Muses</string>
     <string name="pref_theme_cover_based_style_fruitsalad">Fruit Salad</string>
     <string name="pref_theme_cover_based_style_vibrant">Makulay</string>
     <string name="pref_theme_cover_based_style_expressive">Masining</string>
@@ -151,7 +151,7 @@
     <string name="discord_status_scrolling">Nagso-scroll sa</string>
     <string name="discord_status_messing">Nagsusubok-subok sa</string>
     <string name="discord_download_button">Nagbabasa sa %s</string>
-    <string name="discord_app_description">Komikku - isang manga reader app</string>
+    <string name="discord_app_description">Anikku - isang manga reader app</string>
     <string name="pref_category_discord_customization">Pag-customize ng Discord</string>
     <string name="pref_discord_custom_message">Custom na mensahe</string>
     <string name="pref_discord_custom_message_summary">Custom na mensahe na ipapakita sa Discord</string>

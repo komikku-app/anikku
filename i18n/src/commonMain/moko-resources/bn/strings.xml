@@ -376,7 +376,7 @@
     <string name="channel_complete">সম্পূর্ণ</string>
     <string name="channel_progress">অগ্রগতি</string>
     <string name="information_webview_outdated">অনুগ্রহ করে উন্নততর সামঞ্জস্যতার জন্য ওয়েবভিউ অ্যাপটি হালনাগাদ করুন</string>
-    <string name="information_webview_required">টাচিয়ামির জন্য ওয়েবভিউ প্রয়োজন</string>
+    <string name="information_webview_required">Anikku-এর জন্য ওয়েবভিউ প্রয়োজন</string>
     <string name="information_cloudflare_bypass_failure">ক্লাউডফ্লেয়ার বাইপাস করতে ব্যর্থ</string>
     <string name="notification_chapters_multiple">অধ্যায়গুলি %1$s</string>
     <string name="notification_chapters_single_and_more">অধ্যায় %1$s এবং %2$d আরও</string>

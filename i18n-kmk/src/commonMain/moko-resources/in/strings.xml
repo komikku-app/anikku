@@ -68,7 +68,7 @@
     <string name="release_page">Release page</string>
     <string name="auto_update_app_disable_auto_download">Don\'t auto download update</string>
     <string name="action_remove_merged">Hapus entri asli dari perpustakaan?</string>
-    <string name="batch_add_description">Support: MangaDex, E-H, ExH, nH, 8Muses, Tsumino</string>
+    <string name="batch_add_description">Support: MangaDex, E-H, ExH, nH, 8Muses</string>
     <string name="action_hide">Sembunyikan</string>
     <string name="action_show_hidden_categories">Tampilkan kategori tersembunyi</string>
     <string name="action_panorama_cover">Penutup panorama</string>
@@ -178,7 +178,7 @@
     <string name="discord_status_scrolling">Menggulir</string>
     <string name="discord_status_messing">Bermain-main dengan</string>
     <string name="discord_download_button">Baca di %s</string>
-    <string name="discord_app_description">Komikku - aplikasi pembaca manga</string>
+    <string name="discord_app_description">Anikku - aplikasi pembaca manga</string>
     <string name="pref_category_discord_customization">Kustomisasi Discord</string>
     <string name="pref_discord_custom_message">Pesan Khusus</string>
     <string name="pref_discord_custom_message_summary">Pesan khusus yang akan ditampilkan Discord</string>

@@ -348,7 +348,7 @@
     <string name="action_add_repo">ரெப்போ சேர்க்கவும்</string>
     <string name="label_add_repo_input">முகவரி களஞ்சி</string>
     <string name="untrusted_extension_message">தீங்கிழைக்கும் நீட்டிப்புகள் சேமிக்கப்பட்ட உள்நுழைவு நற்சான்றிதழ்களைப் படிக்கலாம் அல்லது தன்னிச்சையான குறியீட்டை இயக்கலாம்.\n\n இந்த நீட்டிப்பை நம்புவதன் மூலம், இந்த அபாயங்களை நீங்கள் ஏற்றுக்கொள்கிறீர்கள்.</string>
-    <string name="action_add_repo_message">மிஓனில் கூடுதல் களஞ்சியங்களைச் சேர்க்கவும். இது \"index.min.json\" உடன் முடிவடையும் முகவரி ஆக இருக்க வேண்டும்.</string>
+    <string name="action_add_repo_message">%s இல் கூடுதல் களஞ்சியங்களைச் சேர்க்கவும். இது \"index.min.json\" உடன் முடிவடையும் முகவரி ஆக இருக்க வேண்டும்.</string>
     <string name="error_repo_exists">இந்த ரெப்போ ஏற்கனவே உள்ளது!</string>
     <string name="action_delete_repo">ரெப்போவை நீக்கு</string>
     <string name="invalid_repo_name">தவறான ரெப்போ முகவரி</string>
@@ -753,7 +753,7 @@
     <string name="label_mean_score">சராசரி மதிப்பெண்</string>
     <string name="label_used">பயன்படுத்தப்பட்டது</string>
     <string name="download_insufficient_space">குறைந்த சேமிப்பு இடம் காரணமாக அத்தியாயங்களை பதிவிறக்கம் செய்ய முடியவில்லை</string>
-    <string name="download_queue_size_warning">எச்சரிக்கை: பெரிய மொத்த பதிவிறக்கங்கள் ஆதாரங்கள் மெதுவாகவும்/அல்லது மிஓனைத் தடுக்கவும் வழிவகுக்கும். மேலும் அறிய தட்டவும்.</string>
+    <string name="download_queue_size_warning">எச்சரிக்கை: பெரிய மொத்த பதிவிறக்கங்கள் ஆதாரங்கள் மெதுவாகவும்/அல்லது %s ஐத் தடுக்கவும் வழிவகுக்கும். மேலும் அறிய தட்டவும்.</string>
     <string name="not_applicable">இதற்கில்லை</string>
     <string name="day_short">%d.டி.</string>
     <string name="notification_updating_progress">நூலகத்தைப் புதுப்பித்தல்… (%s)</string>

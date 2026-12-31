@@ -121,5 +121,5 @@
     <string name="action_copy_to_clipboard_combined_page">نسخ الصفحة المدمجة إلى الحافظة</string>
     <string name="auto_update_app_disable_auto_download">عدم التحميل التلقائي للتحديث</string>
     <string name="action_remove_merged">إزالة المدخلات الأصلية من المكتبة؟</string>
-    <string name="batch_add_description">الدعم: MangaDex, E-H, ExH, nH, 8Muses, Tsumino</string>
+    <string name="batch_add_description">الدعم: MangaDex, E-H, ExH, nH, 8Muses</string>
 </resources>

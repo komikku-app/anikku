@@ -528,7 +528,7 @@
     <string name="logout_success">इदानीं त्वं बहिर्गतम्</string>
     <string name="no_pinned_sources">अग्रिमस्थकृतमूलानि तव न सन्ति</string>
     <string name="myanimelist_relogin">कृपया MAL-अन्ते पुनः अन्तर्गच्छतु</string>
-    <string name="information_webview_required">टाचीयोमेः कृते वेब्-व्यू-तन्त्रांशः अपेक्षितः</string>
+    <string name="information_webview_required">Anikku इत्यस्य कृते वेब्-व्यू-तन्त्रांशः अपेक्षितः</string>
     <string name="information_cloudflare_bypass_failure">क्लौड्-फ़्लेर्व्यवस्थायाः अतिक्रमणम् अनुत्तीर्णम्</string>
     <string name="download_insufficient_space">साधनसङ्ग्रहे आवश्यकरिक्तस्थानं न अस्ति इति कारणात् अध्यायानाम् अवारोपणं न शक्नुयात्</string>
     <string name="pref_verbose_logging_summary">संविधावृत्तलेखं प्रति अतिविस्तीर्णवृत्तलेखान् मुद्रयतु (अनुप्रयोगप्रवृत्तिम् अल्पयति)</string>

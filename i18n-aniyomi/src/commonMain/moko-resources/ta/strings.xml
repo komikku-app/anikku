@@ -310,7 +310,7 @@
     <string name="unseen">காணப்படாதது</string>
     <string name="label_manga_extension_repos">மங்கா நீட்டிப்பு களஞ்சியங்கள்</string>
     <string name="label_anime_extension_repos">அனிம் நீட்டிப்பு களஞ்சியங்கள்</string>
-    <string name="onboarding_storage_action_create_folder">இயல்புநிலை அனியோமி கோப்புறையை உருவாக்கவும்</string>
+    <string name="onboarding_storage_action_create_folder">இயல்புநிலை Anikku கோப்புறையை உருவாக்கவும்</string>
     <string name="download_speed_limit">வேக வரம்பைப் பதிவிறக்கவும்</string>
     <string name="download_speed_limit_hint">வேக வரம்பை முடக்க 0 ஆக அமைக்கவும்.</string>
 </resources>
