@@ -55,6 +55,17 @@ driver). This is for conversation only, not for commit messages or PR descriptio
 and the recounted summary) and the removal of any `ISSUES.md` entry it fixes (step 4). Uncommitted changes that are
 already in the tree stay out of it (step 0).
 
+**Two rules for every commit**, picked or not:
+- **A commit that changes strings is never marked `X` only because it doesn't apply to Anikku.** When you would mark a
+  commit `X` for that reason (a manga reader change, a source Anikku doesn't have) but it changes strings in any
+  `i18n*/` module, base or translations, mark it `?` instead, with a note naming them:
+  `mark <hash> --status '?' --note "AI checked <YYYY-MM-DD>: strings only - <keys> in <module>; the rest is <what>,
+  not in Anikku"` (`update` keeps a `?` with an `AI checked` note and could reset one with another). Its strings may
+  still be worth picking on their own, so that Anikku's text files follow upstream's and later picks and translation
+  updates don't conflict. The user decides that.
+- **Every pick takes Anikku's name.** Wherever the pick brings an upstream's name for the app that users can see, it
+  becomes Anikku (step 3, Strings, and Branding and URLs).
+
 ## 0. Preflight
 
 1. The current branch is a named feature branch: `git branch --show-current` prints its name (nothing means a
@@ -83,7 +94,11 @@ already in the tree stay out of it (step 0).
      commit's versions aren't all here the same way (`versions: …`), the row is part of a revert chain
      (`Cancels out (script):`), a copy differs from its original or carries more than it, or a partial pick was
      marked by hand (a `Partial …` note). Compare this commit's files with ours (`git diff <hash> HEAD -- <files>`;
-     lines it adds that show as removed aren't here yet), say what is already here, and ask before picking.
+     lines it adds that show as removed aren't here yet), say what is already here, and ask before picking. For a
+     `strings only` note, offer to pick just its strings. When the commit also changes translations, ask whether to
+     bring them or only the base text: AGENTS.md keeps non-base locales for Weblate, so they need the user's OK each
+     time, and a later translation update can conflict without them. That pick's message says which part applies to
+     Anikku and why the rest doesn't, and its row becomes `O`.
    - `X`: show the note and ask before picking. If the user says to pick it anyway, step 4's `mark` needs `--force`
      (it refuses to change an `O` or `X` row otherwise).
    - No row: say so (the log starts at `since` in `config.json` and leaves out commits authored only by Renovate) and
@@ -181,7 +196,7 @@ with `AI checked`, which is reserved for review verdicts. A commit with no row g
   - **Strings:** each upstream's strings stay in the module they come in: `i18n/` (`MR`), `i18n-sy/` (`SYMR`) and
     `i18n-kmk/` (`KMR`) from Komikku, `i18n-aniyomi/` (`AYMR`) and `i18n-animiru/` (`AMMR`) from Animiru and Aniyomi.
     Translation commits from Weblate also change non-base locales; that is the only kind of pick that may (AGENTS.md
-    "Internationalization").
+    "Internationalization"), apart from a strings-only pick whose translations the user said to bring (step 0).
 - For each file present here, see how ours already differs from upstream's parent: `git diff <hash>~1 HEAD -- <file>`.
   Every difference is code from another upstream (an Animiru or Aniyomi file has Komikku's `// KMK` and `// SY` code
   here, and the reverse: `// AY`, `// AM` blocks, or unmarked lines a pick from there brought), Anikku code
@@ -242,7 +257,8 @@ with `AI checked`, which is reserved for review verdicts. A commit with no row g
   earlier) or its own work. If, after the step 3 adaptation, nothing would change, don't make an empty commit. Abort
   the pick (`git cherry-pick --abort`; once git has committed a clean pick, `git reset --hard HEAD~1`, which loses
   nothing when `git diff --quiet HEAD~1` is clean) and propose marking the row `O` with the covering commit, or `X` if
-  it doesn't apply: `mark <hash> --status O --note 'covered by <hash> (<subject>)'`. Ask first.
+  it doesn't apply (`?` if it changes strings, see the two rules at the top):
+  `mark <hash> --status O --note 'covered by <hash> (<subject>)'`. Ask first.
 - **Known issues.** `ISSUES.md` (repo root) lists problems Anikku knows of and hasn't fixed, each with its file,
   function and, under **Upstream**, the upstream commit that fixes it, if any. Find the entries this pick solves: those
   whose **Upstream** names this commit or its other copy (`grep -n -e '<short-hash>' -e '<other-copy-short-hash>'
@@ -379,9 +395,18 @@ found that is ours. Change only what this list covers:
     it too: Komikku's `2394ec3594` adds `InstallationIdMigration` with `Migration.ALWAYS`, and a pick of it raises
     Anikku's `versionCode`.
 - **Strings:** keep upstream's strings in upstream's module (step 1). Never move them to `i18n-ank/` and never edit
-  non-base locales, except in a translation commit, which is picked whole. Anikku's strings name the app Anikku: a
-  string the pick adds or changes that names Komikku, Mihon, TachiyomiSY, Animiru or Aniyomi as the app becomes Anikku,
-  in base and in the locales the commit touches, as `00d0ef00b9` (refactor(i18n): string from Aniyomi to Anikku) did.
+  non-base locales, except in a translation commit, which is picked whole, or in a strings-only pick whose translations
+  the user said to bring (step 0). Anikku's strings name the app Anikku: a
+  string the pick adds or changes that names Komikku, Mihon, Tachiyomi, TachiyomiSY, Animiru or Aniyomi as the app
+  becomes Anikku, in base and in the locales the commit touches, as `00d0ef00b9` (refactor(i18n): string from Aniyomi
+  to Anikku) did. A translation commit gets this too, although it is picked whole. When renaming:
+  - Read the locales' own spellings too: a translation can write the name in its alphabet (`ताचियोमी`, `மிஓன்`,
+    `انيومي`), which a search for the Latin name misses, or in capitals.
+  - Fit the words around it: French `de Tachiyomi` becomes `d\'Anikku`, Turkish `Tachiyomi\'nin` becomes
+    `Anikku\'nun`.
+  - Where the base text has a placeholder that the code fills with `app_name`, the translation needs that placeholder in
+    place of the name, not next to it: `Anikku %s` showed "Anikku Anikku".
+  - String keys and comments that say where a string came from keep upstream's name.
 - **Branding and URLs:** an upstream's website, docs, GitHub and Discord links become Anikku's (docs on
   `anikku-app.github.io`, GitHub `komikku-app/anikku`). Copy them from current files (`README.md`, the app's
   `anikku-app.github.io` links); never type them from memory. Package names stay: Anikku keeps `mihon.*`,
@@ -414,15 +439,16 @@ the adaptations staged on top:
 
 ```bash
 git diff --cached <base> --stat -- data/src/main/sqldelight/tachiyomi/migrations app/src/main/java/mihon/core/migration/migrations i18n-ank CHANGELOG.md cherrypick_log.md ISSUES.md
-git diff --cached <base> -- . ':!CHANGELOG.md' | grep -n -E '^\+.*(komikku-app/komikku|komikku-app\.github|mihon\.app\b|mihonapp/mihon|animiruorg|quickdesh|aniyomi\.org|aniyomiorg|discord\.gg|\b(Komikku|Mihon|TachiyomiSY|Animiru|Aniyomi)\b|@ProtoNumber|override val version|versionCode|versionName|LIB_VERSION_M)'
+git diff --cached <base> -- . ':!CHANGELOG.md' | grep -n -E '^\+.*(komikku-app/komikku|komikku-app\.github|mihon\.app\b|mihonapp/mihon|animiruorg|quickdesh|aniyomi\.org|aniyomiorg|discord\.gg|\b(Komikku|Mihon|Tachiyomi|TachiyomiSY|Animiru|Aniyomi)\b|@ProtoNumber|override val version|versionCode|versionName|LIB_VERSION_M)'
 git diff --cached <base> --stat -- 'i18n*/src/commonMain/moko-resources/*' ':!i18n*/src/commonMain/moko-resources/base/*'
+git diff --cached <base> -- 'i18n*/src/commonMain/moko-resources/*' | grep -n -i -E '^\+.*(komikku|mihon|tachiyomi|animiru|aniyomi)'
 ```
 
 `cherrypick_log.md` and `ISSUES.md` must not show up yet: only step 4 changes them. Every other hit needs a reason: a
 migration renumbered, a `CHANGELOG.md` entry only from an Animiru or Aniyomi pick, a URL or name that stays upstream's
 on purpose (a link to the upstream PR or issue, a credit, a class name), a proto number checked in step 2, a
 `versionCode` raised by step 3's rule (never upstream's number), an extensions-lib range checked in step 2, non-base
-locales only in a translation commit.
+locales only in a translation commit or a strings-only pick whose translations the user said to bring.
 
 If the adapted result changes nothing (`git diff --cached --quiet <base>`), go back to the "net effect" check in
 step 1.
