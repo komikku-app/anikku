@@ -3,7 +3,7 @@
     <string name="obsolete_extension_message">ይህ ቅጥያ ከእንግዲህ አይገኝም።</string>
     <string name="untrusted_extension_message">ይህ ቅጥያ ባልታመነ የእውቅና ማረጋገጫ ተፈርሟል እና አልነቃም።
 \n
-\nተንኮል አዘል ቅጥያ በታቺሚሚ ውስጥ የተከማቸውን ማንኛውንም የመግቢያ ማስረጃዎችን በማንበብ ወይም የዘፈቀደ ኮድን ሊፈጽም ይችላል ፡፡
+\nተንኮል አዘል ቅጥያ በAnikku ውስጥ የተከማቸውን ማንኛውንም የመግቢያ ማስረጃዎችን በማንበብ ወይም የዘፈቀደ ኮድን ሊፈጽም ይችላል ፡፡
 \n
 \nበዚህ የምስክር ወረቀት በመተማመን እነዚህን አደጋዎች ይቀበላሉ ፡፡</string>
     <string name="untrusted_extension">የማይታመን ቅጥያ</string>
@@ -221,7 +221,7 @@
     <string name="ext_nsfw_warning">18+ ይዘትን ይያዝ</string>
     <string name="ext_nsfw_short">18+</string>
     <string name="action_sort_alpha">በፊደል ደርድር</string>
-    <string name="information_webview_required">ለታቺዮሚ የድር እይታ ያስፈልጋል</string>
+    <string name="information_webview_required">ለAnikku የድር እይታ ያስፈልጋል</string>
     <string name="information_cloudflare_bypass_failure">ክላዉድ ፍሌር ን ማለፍ አልተሳካም</string>
     <string name="download_notifier_no_network">ምንም የአውታረ መረብ ግንኙነት አይገኝም</string>
     <string name="tapping_inverted_both">ሁለቱም</string>

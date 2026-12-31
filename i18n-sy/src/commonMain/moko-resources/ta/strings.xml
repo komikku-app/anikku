@@ -465,7 +465,7 @@
     <string name="delete_tag">குறிச்சொல்லை நீக்கு</string>
     <string name="delete_tag_confirmation">%s குறிச்சொல்லை நீக்க விரும்புகிறீர்களா?</string>
     <string name="ext_redundant">தேவையற்றது</string>
-    <string name="redundant_extension_message">இந்த நீட்டிப்பு தேவையற்றது மற்றும் டச்சியோமியின் இந்த பதிப்பிற்குள் பயன்படுத்தப்படாது.</string>
+    <string name="redundant_extension_message">இந்த நீட்டிப்பு தேவையற்றது மற்றும் Anikku இன் இந்த பதிப்பிற்குள் பயன்படுத்தப்படாது.</string>
     <string name="select_sources">ஆதாரங்களைத் தேர்ந்தெடுக்கவும்</string>
     <string name="select_none">எதுவுமில்லை என்பதைத் தேர்ந்தெடுக்கவும்</string>
     <string name="migration">குடிபெயர்வு</string>

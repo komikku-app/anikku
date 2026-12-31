@@ -297,7 +297,7 @@
     <string name="pref_manga_library_update_categories_details">المانجا في الفئات المستبعدة لن يتم تحديثها حتى وإن كانت أيضا في الفئات المضمنة.</string>
     <string name="pref_anime_library_update_categories_details">لن يتم تحديث الأنيمي في الفئات المستبعدة حتى لو كانت في الفئات المضمنة أيضًا.</string>
     <string name="unofficial_extension_message_aniyomi">هذا الامتداد ليس من قائمة ملحقات \"Anikku\" الرسمية.</string>
-    <string name="unofficial_anime_extension_message">هذا الملحق ليس من قائمة ملحقات انيومي الرسمية.</string>
+    <string name="unofficial_anime_extension_message">هذا الملحق ليس من قائمة ملحقات Anikku الرسمية.</string>
     <string name="episode_download_progress">%1$d%%</string>
     <string name="pref_remove_exclude_categories_manga">فئات المستثناة</string>
     <string name="pref_remove_exclude_categories_anime">فئات الأنمي المستبعدة</string>
