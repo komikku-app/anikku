@@ -234,4 +234,17 @@
     <string name="pref_discord_show_timestamp_summary_episode">显示已看/剩余时间</string>
     <string name="action_clear_anime">清除动画</string>
     <string name="episodes_from_database">数据库中的剧集与观看记录</string>
+    <string name="torrentserver_not_responding">Torrent 服务器没有响应</string>
+    <string name="migrationConfigScreen.hideWithoutUpdatesTitle.Episodes">隐藏没有新剧集的条目</string>
+    <string name="migrationConfigScreen.hideWithoutUpdatesSubtitle.Episodes">仅当匹配结果包含额外剧集时才显示条目</string>
+    <string name="migrationConfigScreen.prioritizeByChaptersTitle.Episodes">根据剧集编号匹配</string>
+    <string name="action_filter_unfinished_anime">未完结动画</string>
+    <string name="action_filter_unfinished_episode">未完结剧集</string>
+    <string name="pref_sync_anime_on_add">添加到媒体库时同步动画信息</string>
+    <string name="pref_sync_anime_on_add_description">新动画添加到媒体库时，自动获取其元数据和剧集列表</string>
+    <string name="discord_rpc_login_rejected">丰富状态（Rich Presence）已停止，请重新登录 Discord</string>
+    <string name="discord_rpc_connection_refused">丰富状态已停止，Discord 拒绝连接（%d）</string>
+    <string name="seasons">季</string>
+    <string name="ext_info_type">类型</string>
+    <string name="ext_torrent_short">Torrent</string>
 </resources>
