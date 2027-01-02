@@ -80,7 +80,7 @@
     <string name="cast_remove_from_queue">Eliminar de la cola</string>
     <string name="empty_queue">La cola está vacía</string>
     <string name="move_to_top">Mover arriba</string>
-    <string name="move_to_bottom">Mover al principio</string>
+    <string name="move_to_bottom">Mover al final</string>
     <string name="move_to_position">Mover a la posición</string>
     <string name="position">Posición</string>
     <string name="select_position">Seleccionar posición</string>
@@ -170,7 +170,7 @@
     <string name="action_toggle_private_on">Seguir de forma privada</string>
     <string name="action_toggle_private_off">Seguir de forma pública</string>
     <string name="export">Exportar</string>
-    <string name="library_list">Lista de Biblioteca</string>
+    <string name="library_list">Lista de la biblioteca</string>
     <string name="library_exported">Biblioteca exportada</string>
     <string name="author">Autor</string>
     <string name="artist">Artista</string>
@@ -191,7 +191,7 @@
     <string name="action_display_unread_badge">Episodios no vistos</string>
     <string name="include_all_seen_entries">Incluye todas las entradas vistas</string>
     <string name="sync_progress_from_trackers_up_to_episode">Progreso de sincronización desde los rastreadores hasta el episodio %d</string>
-    <string name="download_cache_renew_interval_info_anime">Si se establece en \"manual\", actualice cada anime o utilice la acción \"Reindexar descargas\" en \"Avanzado\"</string>
+    <string name="download_cache_renew_interval_info_anime">Si se configura como manual, se debe actualizar cada anime o utilizar la acción Reindexar descargas en la sección Avanzado</string>
     <string name="pref_top_align_cover_summary_anime">Mostrar la portada alineada a la parte superior de la información de anime</string>
     <string name="pref_reset_player_flags">Restablecer ajustes de reproductor por serie</string>
     <string name="pref_reset_player_flags_summary">Restablece la longitud de introducción a &amp; siguiente episodio de todas las series</string>
@@ -243,7 +243,6 @@
     <string name="pref_sync_anime_on_add_description">Al agregar un nuevo anime a la biblioteca, obtiene automáticamente los metadatos y la lista de episodios</string>
     <string name="episode_progress_short">%1$s/%2$s</string>
     <string name="torrentserver_not_responding">El servidor Torrent no está respondiendo</string>
-    <string name="ext_torrent_short">Torrent</string>
     <string name="ext_info_type">Tipo</string>
     <string name="discord_rpc_login_rejected">Se detuvo Rich Presence. Vuelve a iniciar sesión en Discord</string>
     <string name="discord_rpc_connection_refused">Rich Presence se detuvo. Discord rechazó la conexión (%d)</string>
